@@ -42,6 +42,9 @@ export const login = (data) => client.post('/auth/login', data).then(r => r.data
 export const getCurrentUser = () => client.get('/auth/me').then(r => r.data);
 export const testDbConnection = () => client.get('/health/db').then(r => r.data);
 export const getStats = () => client.get('/dashboard/stats').then(r => r.data);
+export const askAssistant = (message) => client.post('/assistant/chat', { message }).then(r => r.data);
+export const getDailyDigest = () => client.get('/assistant/digest').then(r => r.data);
+export const getSkuRiskExplanation = (skuId) => client.get(`/assistant/skus/${encodeURIComponent(skuId)}/explanation`).then(r => r.data);
 
 // ── SKUs ────────────────────────────────────────────────────
 export const getSkus = (params = {}) => client.get('/skus', { params }).then(r => r.data);

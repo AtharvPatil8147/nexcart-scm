@@ -56,6 +56,9 @@ NexCart is an AI-powered supply-chain disruption radar that monitors real-time s
 - 🔍 **Real-Time Signal Monitoring** — Ingests disruption signals from news, weather, and shipping APIs
 - 🤖 **AI Risk Prediction** — LangGraph agent routes structured analysis requests across Groq and Gemini
 - 📊 **Risk Scoring** — Composite risk scores (0-100) with automatic risk level classification
+- ✨ **Operations Assistant** — Floating chat answers questions from approved, read-only operational metrics
+- 📰 **Daily Operations Brief** — On-demand rolling 24-hour summary of signals, disruptions, SKU exposure, and campaigns
+- 🔎 **SKU Risk Explanations** — Explain current scores using stock thresholds and linked disruption records
 - 💬 **GenAI Personalisation** — Generates warm, personalised customer messages with substitute product recommendations
 - 📱 **Multi-Channel Nudges** — Push notifications (FCM) and email campaigns with conversion tracking
 - 📈 **Analytics Dashboard** — Risk trends, conversion funnels, and revenue recovery metrics
@@ -203,6 +206,11 @@ docker-compose up
 | GET | `/api/health` | App status + version |
 | GET | `/api/health/db` | MongoDB ping + latency |
 | GET | `/api/dashboard/stats` | KPI summary stats |
+| POST | `/api/auth/login` | Authenticate and record a successful sign-in in the audit trail |
+| GET | `/api/users/audit/logs` | Retrieve recent audit records (administrator permission required) |
+| POST | `/api/assistant/chat` | Ask an operational question using a curated read-only snapshot |
+| GET | `/api/assistant/digest` | Generate a rolling 24-hour operations brief |
+| GET | `/api/assistant/skus/{sku_id}/explanation` | Explain a SKU's current risk score and supporting facts |
 | GET | `/api/skus` | Paginated SKU list (risk sorted) |
 | GET | `/api/skus/{sku_id}` | Single SKU + risk history |
 | POST | `/api/skus` | Create new SKU |
@@ -234,6 +242,18 @@ The disruption agent runs on a configurable schedule (default: every 5 minutes).
 
 When triggered by a disruption event, this agent identifies customers who recently purchased at-risk products, finds safe substitute SKUs in the same category, and requests generic copy from Groq or Gemini. Identical LLM requests are cached for five minutes, and copy is reused for customers with the same product/substitute pair, then personalized locally; customer names, email addresses, and purchase histories are not sent to LLM providers. If both providers fail, a local message template is used. Messages are dispatched via push notification or email based on the customer's profile, and campaign outcomes (sent → opened → converted) are tracked for analytics.
 
+### Operations Assistant
+
+The authenticated floating assistant is available throughout the dashboard. Its chat and rolling 24-hour brief use only a bounded snapshot of approved inventory, risk, signal, disruption, and campaign metrics; they do not generate or execute database queries. SKU explanations use current stock/reorder facts and linked disruption records, and avoid presenting those records as proven causes of a score. Customer profiles and contact details are excluded from these prompts. Groq/Gemini responses are validated, and deterministic summaries remain available if providers are missing, unavailable, or return invalid output. Each response identifies whether it was AI-assisted or produced by the fallback.
+
+Common conversational turns—such as greetings, asking who the assistant is, capability questions, and thanks—receive concise built-in replies without contacting an LLM or requiring the operational database.
+
+LLM provider requests share a per-backend-process token-bucket budget controlled by `LLM_MAX_REQUESTS_PER_MINUTE` (default: 30 sustained outbound provider requests per minute, with a burst of at most three); successful cached responses do not consume the budget. Interactive chat, briefs, SKU explanations, and manual agent triggers also have per-user cooldowns. When a limit is reached, the UI shows a retry message or identifies the deterministic fallback in use. These in-memory limits suit the current single-process setup; deployments with multiple backend workers should use a shared limiter such as Redis to enforce one application-wide budget.
+
+Current per-user limits are: chat (3-second cooldown, 12/minute), brief (30-second cooldown, 2/minute), SKU explanation (4-second cooldown, 10/minute), disruption run (30-second cooldown, 2/minute), and nudge run (15-second cooldown, 4/minute). A `429` response includes a `Retry-After` header.
+
+The dashboard notification bell shows current high/critical SKU risks and severity-4-or-higher disruptions; its count represents active alerts, not unread messages. The admin audit trail records successful sign-ins and selected user, inventory, signal, campaign, and agent actions. It has no historical backfill, so it remains empty until an audited action occurs; request failures are displayed separately from a genuinely empty log.
+
 ---
 
 ## Demo Walkthrough — Simulate a Disruption in 3 Steps
@@ -251,7 +271,7 @@ Navigate to **Signals** → click "Ingest Manual Signal" → fill in:
 Click **Submit Signal** and watch it appear in the live feed.
 
 ### Step 3: Watch the Agents Respond
-Go to **Dashboard** → observe SKU risk scores updating in real-time. Click **"Run Disruption Agent"** on the SKU Risk Radar page to force an immediate analysis. Then navigate to **Nudges** → click **"Run Nudge Agent"** to generate personalised customer campaigns. Check the conversion funnel to see campaign delivery stats.
+Go to **Dashboard** → observe SKU risk scores updating in real-time. Click **"Run Disruption Agent"** on the SKU Risk Radar page and confirm the dialog to force an immediate analysis. Then navigate to **Nudges** → click **"Run Nudge Agent"** and confirm to generate personalised customer campaigns. Check the conversion funnel to see campaign delivery stats.
 
 ---
 

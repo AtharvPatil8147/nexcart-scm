@@ -131,12 +131,17 @@ async def _call_llm(signals_text: str) -> Optional[dict[str, Any]]:
         '"reasoning": "brief explanation", "estimated_impact_days": 7, '
         '"confidence_score": 0.85}]. Do not invent SKU IDs.'
     )
-    result = await llm_router.generate_json(
+    generation = await llm_router.generate_json_with_status(
         system_prompt,
         f"Analyse these signals:\n{signals_text}",
         temperature=0.1,
         max_tokens=2048,
     )
+    if generation.status == "rate_limited":
+        logger.warning(
+            "LLM request budget reached; using heuristic risk scoring"
+        )
+    result = generation.data
     if not result or not isinstance(result.get("analyses"), list):
         return None
 

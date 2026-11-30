@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, HTTPException, status, Depends
 from pydantic import BaseModel, EmailStr, Field
 
+from backend.audit import record_audit
 from backend.database.collections import USERS
 from backend.database.connection import get_db
 from backend.core.settings import settings
@@ -116,6 +117,11 @@ async def login(credentials: LoginRequest):
     await get_db()[USERS].update_one(
         {"_id": user["_id"]},
         {"$set": {"last_login": datetime.now(timezone.utc), "updated_at": datetime.now(timezone.utc)}},
+    )
+    await record_audit(
+        {"id": str(user["_id"]), "email": user["email"], "role": user["role"]},
+        "auth.login",
+        "session",
     )
     public_user = {
         "id": str(user["_id"]),

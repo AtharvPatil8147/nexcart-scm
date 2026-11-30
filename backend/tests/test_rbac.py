@@ -39,6 +39,15 @@ def test_viewer_is_read_only():
     assert not has_permission("viewer", "users:view")
 
 
+def test_assistant_endpoints_are_read_only_dashboard_operations():
+    for role in ("admin", "manager", "viewer"):
+        assert allows(role, "POST", "/api/assistant/chat")
+        assert allows(role, "GET", "/api/assistant/digest")
+        assert allows(role, "GET", "/api/assistant/skus/SKU-1/explanation")
+    assert not allows("viewer", "POST", "/api/assistant/run-agent")
+    assert not allows("admin", "DELETE", "/api/assistant/skus/SKU-1/explanation")
+
+
 def test_access_token_contains_role_and_expiry():
     token = create_access_token({
         "email": "admin@nexcart.com",

@@ -8,6 +8,7 @@ import { useAuth } from './auth/AuthContext';
 import Sidebar from './components/Sidebar';
 import TopBar from './components/TopBar';
 import ProtectedRoute from './components/ProtectedRoute';
+import AssistantWidget from './components/AssistantWidget';
 import Analytics from './pages/Analytics';
 import Dashboard from './pages/Dashboard';
 import Login from './pages/Login';
@@ -97,6 +98,7 @@ function MainLayout() {
           </Routes>
         </main>
       </div>
+      <AssistantWidget />
     </div>
   );
 }

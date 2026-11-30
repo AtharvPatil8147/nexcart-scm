@@ -78,6 +78,13 @@ async def test_health_version_is_string(client):
     assert len(data["version"]) > 0
 
 
+def test_assistant_routes_are_registered():
+    paths = app.openapi()["paths"]
+    assert "/api/assistant/chat" in paths
+    assert "/api/assistant/digest" in paths
+    assert "/api/assistant/skus/{sku_id}/explanation" in paths
+
+
 @pytest.mark.asyncio
 async def test_invalid_token_returns_401_not_500(client):
     response = await client.get(

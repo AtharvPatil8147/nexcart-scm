@@ -7,7 +7,7 @@ import httpx
 import pytest
 
 from backend.core.settings import settings
-from backend.services.llm_provider import LLMProviderRouter
+from backend.services.llm_provider import LLMGenerationResult, LLMProviderRouter
 
 
 def _configured_settings():
@@ -120,6 +120,31 @@ async def test_router_returns_none_when_all_providers_fail():
 
 
 @pytest.mark.asyncio
+async def test_router_enforces_shared_outbound_request_budget():
+    request_count = 0
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal request_count
+        request_count += 1
+        return _groq_response()
+
+    router = LLMProviderRouter(
+        replace(_configured_settings(), gemini_api_key=""),
+        transport=httpx.MockTransport(handler),
+        max_requests_per_minute=1,
+    )
+
+    first = await router.generate_json_with_status("system", "first")
+    second = await router.generate_json_with_status("system", "second")
+
+    assert first.status == "ok"
+    assert second.data is None
+    assert second.status == "rate_limited"
+    assert second.retry_after and second.retry_after > 0
+    assert request_count == 1
+
+
+@pytest.mark.asyncio
 async def test_nudge_copy_is_cached_and_customer_data_stays_local(monkeypatch):
     from backend.agents import nudge_agent
 
@@ -127,15 +152,15 @@ async def test_nudge_copy_is_cached_and_customer_data_stays_local(monkeypatch):
         def __init__(self):
             self.prompts = []
 
-        async def generate_json(self, system_prompt, user_prompt, **kwargs):
+        async def generate_json_with_status(self, system_prompt, user_prompt, **kwargs):
             assert "JSON" in system_prompt
             assert kwargs["max_tokens"] == 256
             self.prompts.append(user_prompt)
-            return {
+            return LLMGenerationResult({
                 "subject": "Supply update",
                 "body": "A suitable alternative is available.",
                 "cta_text": "View alternative",
-            }
+            }, "ok")
 
     fake_router = FakeRouter()
     monkeypatch.setattr(nudge_agent, "llm_router", fake_router)
@@ -188,10 +213,10 @@ async def test_nudge_copy_uses_local_template_when_provider_fails(monkeypatch):
     from backend.agents import nudge_agent
 
     class FailedRouter:
-        async def generate_json(self, system_prompt, user_prompt, **kwargs):
+        async def generate_json_with_status(self, system_prompt, user_prompt, **kwargs):
             assert system_prompt and user_prompt
             assert kwargs["max_tokens"] == 256
-            return None
+            return LLMGenerationResult(None, "provider_unavailable")
 
     monkeypatch.setattr(nudge_agent, "llm_router", FailedRouter())
     state = nudge_agent.NudgeState(
@@ -219,11 +244,11 @@ async def test_risk_response_is_bounded_and_drops_untrusted_score(monkeypatch):
     from backend.agents import disruption_agent
 
     class FakeRouter:
-        async def generate_json(self, system_prompt, user_prompt, **kwargs):
+        async def generate_json_with_status(self, system_prompt, user_prompt, **kwargs):
             assert "supply-chain risk" in system_prompt
             assert user_prompt
             assert kwargs["temperature"] == 0.1
-            return {
+            return LLMGenerationResult({
                 "analyses": [
                     {
                         "affected_sku_ids": ["SKU-1", "SKU-1"],
@@ -232,7 +257,7 @@ async def test_risk_response_is_bounded_and_drops_untrusted_score(monkeypatch):
                         "reasoning": "A test signal",
                     }
                 ]
-            }
+            }, "ok")
 
     monkeypatch.setattr(disruption_agent, "llm_router", FakeRouter())
 

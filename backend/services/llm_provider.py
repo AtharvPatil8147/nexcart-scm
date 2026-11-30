@@ -3,8 +3,10 @@
 import copy
 import hashlib
 import json
+import threading
 import time
 from dataclasses import dataclass
+from math import ceil
 from typing import Any, Optional
 from urllib.parse import quote
 
@@ -23,8 +25,42 @@ class _Provider:
     model_id: str
 
 
+@dataclass(frozen=True)
+class LLMGenerationResult:
+    data: Optional[dict[str, Any]]
+    status: str
+    retry_after: Optional[int] = None
+
+
+class _OutboundRequestLimiter:
+    """Bound provider HTTP requests across every LLM feature in this process."""
+
+    def __init__(self, requests_per_minute: int) -> None:
+        if requests_per_minute <= 0:
+            raise ValueError("LLM requests per minute must be positive")
+        self._capacity = min(3, requests_per_minute)
+        self._tokens = float(self._capacity)
+        self._refill_per_second = requests_per_minute / 60
+        self._updated_at = time.monotonic()
+        self._lock = threading.Lock()
+
+    def retry_after(self) -> Optional[int]:
+        with self._lock:
+            now = time.monotonic()
+            elapsed = max(0.0, now - self._updated_at)
+            self._tokens = min(
+                self._capacity,
+                self._tokens + elapsed * self._refill_per_second,
+            )
+            self._updated_at = now
+            if self._tokens < 1:
+                return max(1, ceil((1 - self._tokens) / self._refill_per_second))
+            self._tokens -= 1
+            return None
+
+
 class LLMProviderRouter:
-    """Try configured providers in a rotating order and return JSON or ``None``."""
+    """Route requests with caching, cooldowns, and a shared outbound-call budget."""
 
     _CACHE_TTL_SECONDS = 300
     _MAX_CACHE_ENTRIES = 256
@@ -34,6 +70,7 @@ class LLMProviderRouter:
         runtime_settings: Settings = settings,
         transport: Optional[httpx.AsyncBaseTransport] = None,
         timeout_seconds: float = 6.0,
+        max_requests_per_minute: Optional[int] = None,
     ) -> None:
         self._settings = runtime_settings
         self._transport = transport
@@ -41,6 +78,13 @@ class LLMProviderRouter:
         self._next_provider_index = 0
         self._cooldowns: dict[str, float] = {}
         self._response_cache: dict[str, tuple[float, dict[str, Any]]] = {}
+        self._rate_limiter = _OutboundRequestLimiter(
+            (
+                max_requests_per_minute
+                if max_requests_per_minute is not None
+                else runtime_settings.llm_max_requests_per_minute
+            )
+        )
 
     def _configured_providers(self) -> list[_Provider]:
         providers = []
@@ -71,6 +115,23 @@ class LLMProviderRouter:
         max_tokens: int = 1024,
     ) -> Optional[dict[str, Any]]:
         """Generate a JSON object; return ``None`` if providers are unavailable."""
+        outcome = await self.generate_json_with_status(
+            system_prompt,
+            user_prompt,
+            temperature=temperature,
+            max_tokens=max_tokens,
+        )
+        return outcome.data
+
+    async def generate_json_with_status(
+        self,
+        system_prompt: str,
+        user_prompt: str,
+        *,
+        temperature: float = 0.2,
+        max_tokens: int = 1024,
+    ) -> LLMGenerationResult:
+        """Return JSON plus a reason when the request uses an application fallback."""
         cache_key = self._cache_key(
             system_prompt,
             user_prompt,
@@ -82,13 +143,13 @@ class LLMProviderRouter:
             expires_at, result = cached
             if expires_at > time.monotonic():
                 logger.debug("Returning cached LLM response")
-                return copy.deepcopy(result)
+                return LLMGenerationResult(copy.deepcopy(result), "ok")
             self._response_cache.pop(cache_key, None)
 
         providers = self._configured_providers()
         if not providers:
             logger.info("No LLM API keys configured; using application fallback")
-            return None
+            return LLMGenerationResult(None, "unconfigured")
 
         start = self._next_provider_index % len(providers)
         ordered = providers[start:] + providers[:start]
@@ -99,6 +160,14 @@ class LLMProviderRouter:
             if self._cooldowns.get(provider.name, 0) > now:
                 logger.info("Skipping %s during its cooldown", provider.name)
                 continue
+
+            retry_after = self._rate_limiter.retry_after()
+            if retry_after is not None:
+                logger.warning(
+                    "LLM provider request budget exhausted; retry in %s seconds",
+                    retry_after,
+                )
+                return LLMGenerationResult(None, "rate_limited", retry_after)
 
             try:
                 content = await self._request_provider(
@@ -111,7 +180,7 @@ class LLMProviderRouter:
                 result = self._parse_json(content)
                 if isinstance(result, dict):
                     self._cache_response(cache_key, result)
-                    return copy.deepcopy(result)
+                    return LLMGenerationResult(copy.deepcopy(result), "ok")
                 logger.warning("%s returned a non-object JSON response", provider.name)
                 self._cooldowns[provider.name] = time.monotonic() + 15
             except httpx.HTTPStatusError as exc:
@@ -145,7 +214,7 @@ class LLMProviderRouter:
                 )
 
         logger.warning("All configured LLM providers failed or are cooling down")
-        return None
+        return LLMGenerationResult(None, "provider_unavailable")
 
     @staticmethod
     def _cache_key(
