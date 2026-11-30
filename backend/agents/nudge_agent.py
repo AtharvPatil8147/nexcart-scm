@@ -182,7 +182,7 @@ async def _generate_copy_llm(
     substitute_details: str,
 ) -> Optional[dict[str, str]]:
     """Request reusable generic copy without sending customer information."""
-    result = await llm_router.generate_json(
+    generation = await llm_router.generate_json_with_status(
         NUDGE_SYSTEM_PROMPT,
         (
             f"At-risk product: {at_risk_sku_name}\n"
@@ -191,6 +191,9 @@ async def _generate_copy_llm(
         temperature=0.4,
         max_tokens=256,
     )
+    if generation.status == "rate_limited":
+        logger.warning("LLM request budget reached; using local nudge template")
+    result = generation.data
     if not result:
         return None
 

@@ -1,8 +1,9 @@
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import {
   Activity, AlertTriangle, ArrowUpRight, Database, Radio, Shield, ShieldAlert,
-  Signal, Users, Wifi, WifiOff,
+  Signal, Users, Wifi, WifiOff, Loader2,
 } from 'lucide-react';
 import {
   Cell, Pie, PieChart, ResponsiveContainer, Tooltip,
@@ -13,6 +14,7 @@ import {
 } from '../api/client';
 import { ROLE_PERMISSIONS } from '../auth/permissions';
 import { useAuth } from '../auth/AuthContext';
+import ConfirmationDialog from '../components/ConfirmationDialog';
 import RiskBadge from '../components/RiskBadge';
 import StatCard from '../components/StatCard';
 
@@ -129,8 +131,9 @@ export function AdminOverview() {
   );
 }
 
-function AuditRows({ items, loading }) {
+function AuditRows({ items, loading, error, onRetry }) {
   if (loading) return <div className="space-y-2">{[1, 2, 3].map((item) => <div key={item} className="skeleton h-12 rounded-lg" />)}</div>;
+  if (error) return <div className="py-8 text-center"><p role="alert" className="text-xs text-accent-danger">Unable to load audit events. Check your connection or permissions.</p><button type="button" onClick={onRetry} className="mt-3 text-xs font-medium text-accent-purple">Try again</button></div>;
   if (!items.length) return <p className="py-8 text-center text-xs text-text-secondary">No audit events have been recorded yet.</p>;
   return <div className="divide-y divide-border/60">{items.map((item) => <div key={item._id} className="flex items-center justify-between gap-4 py-3"><div className="min-w-0"><p className="truncate text-xs font-medium text-text-primary">{item.action}</p><p className="truncate text-[11px] text-text-secondary">{item.actor_email || 'System'} · {item.resource}</p></div><time className="shrink-0 text-[10px] text-text-secondary">{item.timestamp ? new Date(item.timestamp).toLocaleString() : ''}</time></div>)}</div>;
 }
@@ -153,7 +156,7 @@ export function AdminAccess() {
 
 export function AdminAudit() {
   const logs = useQuery({ queryKey: ['admin-audit-full'], queryFn: () => getAuditLogs(200) });
-  return <div><PageHeading eyebrow="Governance" title="Audit trail" description="Recorded user, inventory, signal, campaign, and agent actions." icon={Activity} /><section className={cardClass}><AuditRows items={logs.data?.items || []} loading={logs.isLoading} /></section></div>;
+  return <div><PageHeading eyebrow="Governance" title="Audit trail" description="Recorded authentication, user, inventory, signal, campaign, and agent actions." icon={Activity} /><section className={cardClass}><AuditRows items={logs.data?.items || []} loading={logs.isLoading} error={logs.isError} onRetry={() => logs.refetch()} /></section></div>;
 }
 
 export function AdminHealth() {
@@ -230,9 +233,24 @@ export function ViewerOverview() {
 export function DisruptionWorkspace({ readOnly = false }) {
   const { hasPermission } = useAuth();
   const events = useQuery({ queryKey: ['disruption-workspace', readOnly], queryFn: () => getDisruptions({ limit: 100 }) });
+  const [confirmAgentRun, setConfirmAgentRun] = useState(false);
+  const [agentPending, setAgentPending] = useState(false);
+  const [agentMessage, setAgentMessage] = useState('');
+  const [agentError, setAgentError] = useState(false);
   const runAgent = async () => {
-    await triggerDisruptionAgent();
-    await events.refetch();
+    setAgentPending(true);
+    setAgentMessage('');
+    setAgentError(false);
+    try {
+      const result = await triggerDisruptionAgent();
+      setAgentMessage(result.detail || 'Disruption analysis started.');
+      await events.refetch();
+    } catch (error) {
+      setAgentMessage(error.response?.data?.detail || 'Unable to start disruption analysis.');
+      setAgentError(true);
+    } finally {
+      setAgentPending(false);
+    }
   };
   const items = events.data?.items || [];
   const severe = items.filter((event) => Number(event.severity) >= 4).length;
@@ -245,7 +263,27 @@ export function DisruptionWorkspace({ readOnly = false }) {
         <StatCard label="High / critical" value={severe} icon={AlertTriangle} color="amber" loading={events.isLoading} />
         <StatCard label="Affected SKU links" value={items.reduce((sum, event) => sum + (event.affected_sku_ids?.length || 0), 0)} icon={ShieldAlert} color="teal" loading={events.isLoading} />
       </div>
-      {!readOnly && hasPermission('disruption_agent:run') && <button onClick={runAgent} className="rounded-xl bg-accent-purple px-4 py-2.5 text-xs font-semibold text-white">Run disruption analysis</button>}
+      {!readOnly && hasPermission('disruption_agent:run') && (
+        <div className="space-y-2">
+          <button onClick={() => setConfirmAgentRun(true)} disabled={agentPending} className="flex items-center gap-2 rounded-xl bg-accent-purple px-4 py-2.5 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">
+            {agentPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+            Run disruption analysis
+          </button>
+          {agentMessage && <p className={`text-xs leading-relaxed ${agentError ? 'text-accent-danger' : 'text-accent-amber'}`} role={agentError ? 'alert' : 'status'}>{agentMessage}</p>}
+        </div>
+      )}
+      <ConfirmationDialog
+        open={confirmAgentRun}
+        title="Run disruption analysis?"
+        message="This starts AI-assisted analysis of current supply-chain signals and may update SKU risk assessments."
+        confirmLabel="Run analysis"
+        busy={agentPending}
+        onCancel={() => setConfirmAgentRun(false)}
+        onConfirm={() => {
+          setConfirmAgentRun(false);
+          runAgent();
+        }}
+      />
       <section className={cardClass}>
         {events.isLoading ? <p className="py-10 text-center text-xs text-text-secondary">Loading disruption records…</p> : items.length ? (
           <div className="divide-y divide-border/60">{items.map((event) => <article key={event.event_id || event._id} className="grid gap-3 py-4 md:grid-cols-[minmax(0,1fr)_auto]">

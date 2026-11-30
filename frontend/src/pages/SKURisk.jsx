@@ -8,10 +8,11 @@ import { useState, Fragment } from 'react';
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import {
   ShieldAlert, Search, ChevronDown, ChevronUp, Play, Plus, X, Pencil,
-  Loader2, Package, AlertTriangle, Filter,
+  Loader2, Package, AlertTriangle, Filter, Sparkles,
 } from 'lucide-react';
-import { getSkus, getDisruptions, triggerDisruptionAgent, triggerNudgeAgent, createSku, updateSku } from '../api/client';
+import { getSkus, getDisruptions, getSkuRiskExplanation, triggerDisruptionAgent, triggerNudgeAgent, createSku, updateSku } from '../api/client';
 import RiskBadge from '../components/RiskBadge';
+import ConfirmationDialog from '../components/ConfirmationDialog';
 import clsx from 'clsx';
 import { useAuth } from '../auth/AuthContext';
 
@@ -48,10 +49,18 @@ function SparklineSkeleton() {
   );
 }
 
-function ExpandedRow({ sku, onNudge, nudgeLoading, canRunNudge, canUpdate, onEdit }) {
+function ExpandedRow({ sku, onNudge, nudgeLoading, nudgeNotice, nudgeError, canRunNudge, canUpdate, onEdit }) {
+  const [showExplanation, setShowExplanation] = useState(false);
   const { data: disruptions, isLoading: disruptionsLoading } = useQuery({
     queryKey: ['sku-disruptions', sku.sku_id],
     queryFn: () => getDisruptions({ sku_id: sku.sku_id, limit: 5 }),
+  });
+  const explanationQuery = useQuery({
+    queryKey: ['sku-risk-explanation', sku.sku_id],
+    queryFn: () => getSkuRiskExplanation(sku.sku_id),
+    enabled: showExplanation,
+    retry: false,
+    staleTime: 5 * 60 * 1000,
   });
 
   return (
@@ -66,7 +75,39 @@ function ExpandedRow({ sku, onNudge, nudgeLoading, canRunNudge, canUpdate, onEdi
             <div className="bg-bg-card rounded-lg p-3 border border-border/50">
               <div className="mb-2 flex items-center justify-between text-xs"><span className="text-text-secondary">Current risk score</span><strong className="text-text-primary">{sku.risk_score}/100</strong></div>
               <div className="h-2 overflow-hidden rounded-full bg-bg-hover"><div className="h-full rounded-full bg-accent-purple" style={{ width: `${Math.min(100, Math.max(0, sku.risk_score || 0))}%` }} /></div>
-              <p className="mt-3 text-[10px] text-text-secondary">No per-SKU historical risk series is currently available.</p>
+              <button
+                type="button"
+                onClick={() => setShowExplanation((current) => !current)}
+                aria-expanded={showExplanation}
+                className="mt-3 inline-flex items-center gap-1.5 text-[11px] font-medium text-accent-purple hover:text-accent-purple/80"
+              >
+                <Sparkles className="h-3.5 w-3.5" />{showExplanation ? 'Hide risk explanation' : 'Explain this score'}
+              </button>
+              {showExplanation && (
+                <div className="mt-3 rounded-lg border border-border/70 bg-bg-base p-3">
+                  {explanationQuery.isLoading ? (
+                    <p className="flex items-center gap-2 text-[11px] text-text-secondary"><Loader2 className="h-3 w-3 animate-spin" />Preparing explanation…</p>
+                  ) : explanationQuery.isError ? (
+                    <p className="text-[11px] text-accent-danger" role="alert">{explanationQuery.error.response?.data?.detail || 'Risk explanation is temporarily unavailable.'}</p>
+                  ) : explanationQuery.data ? (
+                    <>
+                      <p className="text-[11px] leading-relaxed text-text-primary">{explanationQuery.data.explanation}</p>
+                      <ul className="mt-2 space-y-1.5">
+                        {explanationQuery.data.factors.map((factor, index) => (
+                          <li key={`${factor}-${index}`} className="flex gap-2 text-[10px] leading-relaxed text-text-secondary">
+                            <span className="mt-1 h-1 w-1 shrink-0 rounded-full bg-accent-purple" />{factor}
+                          </li>
+                        ))}
+                      </ul>
+                      <p className="mt-2 flex items-center gap-1 text-[9px] text-text-secondary">
+                        <Sparkles className="h-3 w-3 text-accent-purple" />
+                        {explanationQuery.data.source === 'llm' ? 'AI-assisted · based on current facts' : 'Rule-based fallback · based on current facts'}
+                      </p>
+                      {explanationQuery.data.notice && <p className="mt-2 text-[10px] leading-relaxed text-accent-amber" role="status">{explanationQuery.data.notice}</p>}
+                    </>
+                  ) : null}
+                </div>
+              )}
             </div>
           </div>
 
@@ -142,6 +183,7 @@ function ExpandedRow({ sku, onNudge, nudgeLoading, canRunNudge, canUpdate, onEdi
                 )}
                 Generate Nudges for this SKU
               </button>}
+              {canRunNudge && nudgeNotice && <p className={`text-[10px] leading-relaxed ${nudgeError ? 'text-accent-danger' : 'text-accent-amber'}`} role={nudgeError ? 'alert' : 'status'}>{nudgeNotice}</p>}
             </div>
           </div>
         </div>
@@ -160,6 +202,12 @@ export default function SKURisk({ readOnly = false }) {
   const [expandedId, setExpandedId] = useState(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [createError, setCreateError] = useState('');
+  const [agentNotice, setAgentNotice] = useState('');
+  const [agentError, setAgentError] = useState(false);
+  const [confirmDisruptionRun, setConfirmDisruptionRun] = useState(false);
+  const [nudgeNotice, setNudgeNotice] = useState('');
+  const [nudgeError, setNudgeError] = useState(false);
+  const [nudgeTarget, setNudgeTarget] = useState(null);
   const [editingSku, setEditingSku] = useState(null);
   const [editError, setEditError] = useState('');
   const [newSku, setNewSku] = useState({
@@ -207,15 +255,29 @@ export default function SKURisk({ readOnly = false }) {
   // Run Disruption Agent
   const agentMutation = useMutation({
     mutationFn: triggerDisruptionAgent,
-    onSuccess: () => {
+    onSuccess: (result) => {
+      setAgentNotice(result.detail || 'Disruption analysis started.');
+      setAgentError(false);
       queryClient.invalidateQueries({ queryKey: ['skus-list'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
+    },
+    onError: (error) => {
+      setAgentNotice(error.response?.data?.detail || 'Unable to start disruption analysis.');
+      setAgentError(true);
     },
   });
 
   // Run Nudge Agent
   const nudgeMutation = useMutation({
     mutationFn: (skuId) => triggerNudgeAgent([skuId]),
+    onSuccess: (result) => {
+      setNudgeNotice(result.detail || 'Nudge run started.');
+      setNudgeError(false);
+    },
+    onError: (error) => {
+      setNudgeNotice(error.response?.data?.detail || 'Unable to start the nudge run.');
+      setNudgeError(true);
+    },
   });
 
   const skus = skuData?.items || [];
@@ -245,7 +307,7 @@ export default function SKURisk({ readOnly = false }) {
           className="flex items-center gap-2 rounded-xl border border-border bg-bg-card px-4 py-2.5 text-sm font-semibold text-text-primary hover:border-accent-purple/40"
         ><Plus className="h-4 w-4" />Add SKU</button>}
         {hasPermission('disruption_agent:run') && <button
-          onClick={() => agentMutation.mutate()}
+          onClick={() => setConfirmDisruptionRun(true)}
           disabled={agentMutation.isPending}
           className={clsx(
             'flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold',
@@ -263,6 +325,7 @@ export default function SKURisk({ readOnly = false }) {
         </button>}
         </div>
       </div>
+      {agentNotice && <p className={`rounded-lg border p-3 text-xs leading-relaxed ${agentError ? 'border-accent-danger/20 bg-accent-danger/5 text-accent-danger' : 'border-accent-amber/20 bg-accent-amber/5 text-accent-amber'}`} role={agentError ? 'alert' : 'status'}>{agentNotice}</p>}
 
       {createOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
@@ -472,8 +535,10 @@ export default function SKURisk({ readOnly = false }) {
                         sku={sku}
                         canRunNudge={hasPermission('nudge_agent:run')}
                         canUpdate={hasPermission('sku:update')}
+                        nudgeNotice={nudgeNotice}
+                        nudgeError={nudgeError}
                         onEdit={setEditingSku}
-                        onNudge={(id) => nudgeMutation.mutate(id)}
+                        onNudge={setNudgeTarget}
                         nudgeLoading={nudgeMutation.isPending}
                       />
                     )}
@@ -528,6 +593,34 @@ export default function SKURisk({ readOnly = false }) {
           </div>
         </div>
       )}
+      <ConfirmationDialog
+        open={confirmDisruptionRun}
+        title="Run disruption analysis?"
+        message="This starts AI-assisted analysis of current supply-chain signals and may update SKU risk assessments."
+        confirmLabel="Run analysis"
+        busy={agentMutation.isPending}
+        onCancel={() => setConfirmDisruptionRun(false)}
+        onConfirm={() => {
+          setAgentNotice('');
+          setConfirmDisruptionRun(false);
+          agentMutation.mutate();
+        }}
+      />
+      <ConfirmationDialog
+        open={Boolean(nudgeTarget)}
+        title="Generate a restock nudge?"
+        message={`This uses AI to prepare a customer restock campaign for ${nudgeTarget || 'this SKU'}.`}
+        confirmLabel="Generate nudge"
+        busy={nudgeMutation.isPending}
+        onCancel={() => setNudgeTarget(null)}
+        onConfirm={() => {
+          const skuId = nudgeTarget;
+          setNudgeTarget(null);
+          setNudgeNotice('');
+          setNudgeError(false);
+          if (skuId) nudgeMutation.mutate(skuId);
+        }}
+      />
     </div>
   );
 }

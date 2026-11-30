@@ -23,6 +23,7 @@ from backend.database.models import (
 from backend.utils.logger import get_logger
 from backend.security import get_current_user
 from backend.audit import record_audit
+from backend.services.request_limiter import user_request_limiter
 
 logger = get_logger("router.nudges")
 router = APIRouter(tags=["Nudges & Analytics"])
@@ -283,6 +284,18 @@ async def risk_trend():
 @router.post("/agents/run-disruption", response_model=AgentRunResponse)
 async def trigger_disruption_agent(current_user: dict = Depends(get_current_user)):
     """Trigger Layer 1 disruption agent manually."""
+    retry_after = user_request_limiter.retry_after(
+        f"{current_user['id']}:disruption-agent",
+        cooldown_seconds=30,
+        limit=2,
+        window_seconds=60,
+    )
+    if retry_after is not None:
+        raise HTTPException(
+            status_code=429,
+            detail=f"Please wait {retry_after} seconds before starting another disruption analysis.",
+            headers={"Retry-After": str(retry_after)},
+        )
     try:
         from backend.agents.disruption_agent import run_disruption_agent
 
@@ -294,8 +307,13 @@ async def trigger_disruption_agent(current_user: dict = Depends(get_current_user
         return AgentRunResponse(
             status="started",
             started_at=started_at,
-            detail="Disruption agent pipeline started in background",
+            detail=(
+                "Disruption analysis started. If AI is unavailable or the shared "
+                "request budget is reached, heuristic risk scoring will be used."
+            ),
         )
+    except HTTPException:
+        raise
     except Exception as exc:
         logger.error(f"trigger_disruption_agent error: {exc}")
         raise HTTPException(status_code=500, detail=str(exc))
@@ -304,6 +322,18 @@ async def trigger_disruption_agent(current_user: dict = Depends(get_current_user
 @router.post("/agents/run-nudge", response_model=AgentRunResponse)
 async def trigger_nudge_agent(body: NudgeAgentRequest, current_user: dict = Depends(get_current_user)):
     """Trigger Layer 2 nudge agent manually."""
+    retry_after = user_request_limiter.retry_after(
+        f"{current_user['id']}:nudge-agent",
+        cooldown_seconds=15,
+        limit=4,
+        window_seconds=60,
+    )
+    if retry_after is not None:
+        raise HTTPException(
+            status_code=429,
+            detail=f"Please wait {retry_after} seconds before starting another nudge run.",
+            headers={"Retry-After": str(retry_after)},
+        )
     try:
         from backend.agents.nudge_agent import run_nudge_agent
 
@@ -314,8 +344,17 @@ async def trigger_nudge_agent(body: NudgeAgentRequest, current_user: dict = Depe
         return AgentRunResponse(
             status="started",
             started_at=started_at,
-            detail=f"Nudge agent started for {len(body.sku_ids)} SKUs" if body.sku_ids else "Nudge agent started (auto-detect)",
+            detail=(
+                (
+                    f"Nudge agent started for {len(body.sku_ids)} SKUs. "
+                    if body.sku_ids
+                    else "Nudge agent started (auto-detect). "
+                )
+                + "Standard local message templates are used if AI is unavailable or the shared request budget is reached."
+            ),
         )
+    except HTTPException:
+        raise
     except Exception as exc:
         logger.error(f"trigger_nudge_agent error: {exc}")
         raise HTTPException(status_code=500, detail=str(exc))

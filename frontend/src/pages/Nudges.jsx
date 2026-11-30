@@ -14,6 +14,7 @@ import {
   getNudges, getNudgeConversion, triggerNudgeAgent, updateNudgeStatus,
 } from '../api/client';
 import NudgeCard from '../components/NudgeCard';
+import ConfirmationDialog from '../components/ConfirmationDialog';
 import clsx from 'clsx';
 
 const STATUS_TABS = ['all', 'pending', 'sent', 'opened', 'converted'];
@@ -71,6 +72,9 @@ function SkeletonCard() {
 
 export default function Nudges() {
   const queryClient = useQueryClient();
+  const [confirmAgentRun, setConfirmAgentRun] = useState(false);
+  const [agentNotice, setAgentNotice] = useState('');
+  const [agentError, setAgentError] = useState(false);
   const [statusFilter, setStatusFilter] = useState('all');
   const [channelFilter, setChannelFilter] = useState('all');
   const [page, setPage] = useState(1);
@@ -99,9 +103,15 @@ export default function Nudges() {
   // Run Nudge Agent
   const agentMutation = useMutation({
     mutationFn: () => triggerNudgeAgent([]),
-    onSuccess: () => {
+    onSuccess: (result) => {
+      setAgentNotice(result.detail || 'Nudge run started.');
+      setAgentError(false);
       queryClient.invalidateQueries({ queryKey: ['nudges'] });
       queryClient.invalidateQueries({ queryKey: ['nudge-conversion'] });
+    },
+    onError: (error) => {
+      setAgentNotice(error.response?.data?.detail || 'Unable to start the nudge run.');
+      setAgentError(true);
     },
   });
 
@@ -134,7 +144,7 @@ export default function Nudges() {
           </p>
         </div>
         <button
-          onClick={() => agentMutation.mutate()}
+          onClick={() => setConfirmAgentRun(true)}
           disabled={agentMutation.isPending}
           className={clsx(
             'flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold',
@@ -151,6 +161,7 @@ export default function Nudges() {
           Run Nudge Agent
         </button>
       </div>
+      {agentNotice && <p className={`rounded-lg border p-3 text-xs leading-relaxed ${agentError ? 'border-accent-danger/20 bg-accent-danger/5 text-accent-danger' : 'border-accent-amber/20 bg-accent-amber/5 text-accent-amber'}`} role={agentError ? 'alert' : 'status'}>{agentNotice}</p>}
 
       {/* ── Conversion Funnel ── */}
       <div className="flex items-center gap-3">
@@ -233,7 +244,7 @@ export default function Nudges() {
             Run the nudge agent to generate personalised campaigns
           </p>
           <button
-            onClick={() => agentMutation.mutate()}
+            onClick={() => setConfirmAgentRun(true)}
             disabled={agentMutation.isPending}
             className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-accent-purple text-white hover:bg-accent-purple/80 transition-all disabled:opacity-50"
           >
@@ -308,6 +319,20 @@ export default function Nudges() {
           </div>
         </div>
       )}
+      <ConfirmationDialog
+        open={confirmAgentRun}
+        title="Run the nudge agent?"
+        message="This will use AI to generate customer restock campaigns for eligible SKUs. Review the results before taking any follow-up action."
+        confirmLabel="Run nudge agent"
+        busy={agentMutation.isPending}
+        onCancel={() => setConfirmAgentRun(false)}
+        onConfirm={() => {
+          setAgentNotice('');
+          setAgentError(false);
+          setConfirmAgentRun(false);
+          agentMutation.mutate();
+        }}
+      />
     </div>
   );
 }

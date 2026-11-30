@@ -94,6 +94,21 @@ def allows(role: str, method: str, path: str) -> bool:
         permission = "dashboard:view"
     elif path.startswith("/api/dashboard") or path == "/api/health":
         permission = "dashboard:view"
+    elif path == "/api/assistant/chat":
+        if method != "POST":
+            return False
+        permission = "dashboard:view"
+    elif path == "/api/assistant/digest":
+        if method != "GET":
+            return False
+        permission = "dashboard:view"
+    elif path.startswith("/api/assistant/skus/") and path.endswith("/explanation"):
+        sku_id = path.removeprefix("/api/assistant/skus/").removesuffix("/explanation").strip("/")
+        if method != "GET" or not sku_id or "/" in sku_id:
+            return False
+        permission = "sku:view"
+    elif path.startswith("/api/assistant"):
+        return False
     elif path.startswith("/api/skus"):
         permission = (
             "sku:view" if method == "GET"

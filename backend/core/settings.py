@@ -19,6 +19,7 @@ class Settings:
     groq_model_id: str = os.getenv("GROQ_MODEL_ID", "openai/gpt-oss-20b")
     gemini_api_key: str = os.getenv("GEMINI_API_KEY", "")
     gemini_model_id: str = os.getenv("GEMINI_MODEL_ID", "gemini-3.5-flash-lite")
+    llm_max_requests_per_minute: int = int(os.getenv("LLM_MAX_REQUESTS_PER_MINUTE", "30"))
     eventbridge_bus_name: str = os.getenv("EVENTBRIDGE_BUS_NAME", "nexcart-events")
     eventbridge_source: str = os.getenv("EVENTBRIDGE_SOURCE", "com.nexcart.signals")
     news_api_key: str = os.getenv("NEWS_API_KEY", "")
@@ -52,6 +53,8 @@ class Settings:
             raise RuntimeError("BACKEND_PORT must be between 1 and 65535")
         if self.signal_poll_interval_seconds <= 0:
             raise RuntimeError("SIGNAL_POLL_INTERVAL_SECONDS must be positive")
+        if self.llm_max_requests_per_minute <= 0:
+            raise RuntimeError("LLM_MAX_REQUESTS_PER_MINUTE must be positive")
         if self.is_production and (len(self.app_secret_key) < 32 or self.app_secret_key.startswith("change_this")):
             raise RuntimeError("Production requires a unique APP_SECRET_KEY of at least 32 characters")
 
