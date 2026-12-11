@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from typing import Any, Optional
 
 from bson import ObjectId
-from fastapi import APIRouter, HTTPException, Query, Depends
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Depends
 from pydantic import BaseModel, Field
 
 from backend.database.collections import DISRUPTION_EVENTS, SIGNAL_LOGS, SKUS
@@ -137,7 +137,7 @@ async def get_sku(sku_id: str):
 
 
 @router.post("/skus", response_model=MessageResponse, status_code=201)
-async def create_sku(sku: SKUBase, current_user: dict = Depends(get_current_user)):
+async def create_sku(sku: SKUBase, background_tasks: BackgroundTasks, current_user: dict = Depends(get_current_user)):
     """Create a new SKU."""
     try:
         database = get_db()
@@ -149,8 +149,13 @@ async def create_sku(sku: SKUBase, current_user: dict = Depends(get_current_user
             )
 
         doc = sku.model_dump()
+        is_low_stock = doc.get("current_stock", 0) <= doc.get("reorder_point", 0)
+        doc["low_stock_alert_status"] = "queued" if is_low_stock else "clear"
         result = await database[SKUS].insert_one(doc)
         await record_audit(current_user, "sku.created", "sku", sku.sku_id)
+        if is_low_stock:
+            from backend.services.email_automation import send_low_stock_admin_alert
+            background_tasks.add_task(send_low_stock_admin_alert, doc)
 
         return MessageResponse(
             message=f"SKU '{sku.sku_id}' created successfully",
@@ -164,16 +169,58 @@ async def create_sku(sku: SKUBase, current_user: dict = Depends(get_current_user
 
 
 @router.patch("/skus/{sku_id}", response_model=SKUResponse)
-async def update_sku(sku_id: str, update: SKUUpdateRequest, current_user: dict = Depends(get_current_user)):
+async def update_sku(
+    sku_id: str,
+    update: SKUUpdateRequest,
+    background_tasks: BackgroundTasks,
+    current_user: dict = Depends(get_current_user),
+):
+    database = get_db()
+    existing = await database[SKUS].find_one({"sku_id": sku_id})
+    if not existing:
+        raise HTTPException(status_code=404, detail=f"SKU '{sku_id}' not found")
+
     fields = update.model_dump(exclude_unset=True)
     if not fields:
         raise HTTPException(status_code=422, detail="At least one SKU field must be provided")
+
+    old_stock = existing.get("current_stock", 0)
+    old_reorder = existing.get("reorder_point", 0)
+    new_stock = fields.get("current_stock", old_stock)
+    new_reorder = fields.get("reorder_point", old_reorder)
+    was_low = old_stock <= old_reorder
+    is_low = new_stock <= new_reorder
+    should_check_alert = is_low and not was_low
+
     fields["last_updated"] = datetime.now(timezone.utc)
-    result = await get_db()[SKUS].update_one({"sku_id": sku_id}, {"$set": fields})
+    if not is_low:
+        # A future crossing below the reorder point is a new alert event.
+        fields["low_stock_alert_status"] = "clear"
+
+    result = await database[SKUS].update_one({"sku_id": sku_id}, {"$set": fields})
     if result.matched_count == 0:
         raise HTTPException(status_code=404, detail=f"SKU '{sku_id}' not found")
+
+    claimed = False
+    if should_check_alert:
+        # Claim the low-stock state atomically so concurrent updates cannot
+        # queue multiple alerts for the same threshold crossing.
+        claim = await database[SKUS].update_one(
+            {
+                "sku_id": sku_id,
+                "low_stock_alert_status": {"$nin": ["queued", "sent"]},
+                "$expr": {"$lte": ["$current_stock", "$reorder_point"]},
+            },
+            {"$set": {"low_stock_alert_status": "queued"}},
+        )
+        claimed = claim.modified_count == 1
+
     await record_audit(current_user, "sku.updated", "sku", sku_id, {"fields": list(fields.keys())})
-    return _serialize_doc(await get_db()[SKUS].find_one({"sku_id": sku_id}))
+    if claimed:
+        from backend.services.email_automation import send_low_stock_admin_alert
+        updated_sku = await database[SKUS].find_one({"sku_id": sku_id})
+        background_tasks.add_task(send_low_stock_admin_alert, updated_sku)
+    return _serialize_doc(await database[SKUS].find_one({"sku_id": sku_id}))
 
 
 @router.patch("/skus/{sku_id}/risk", response_model=SKUResponse)
