@@ -8,11 +8,13 @@ Falls back to realistic mock data if NEWS_API_KEY is missing.
 import re
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
 from typing import Any
 
 import httpx
 
 from backend.utils.logger import get_logger
+from backend.utils.html_text import html_to_text
 from backend.core.settings import settings
 
 logger = get_logger("news_service")
@@ -100,11 +102,15 @@ class NewsService:
                             logger.error(f"NewsAPI error for query '{query}': {response.status_code}")
                             continue
                         for article in response.json().get("articles", []):
-                            title = article.get("title", "") or ""
-                            description = article.get("description", "") or ""
+                            title = html_to_text(article.get("title", "") or "")
+                            description = html_to_text(article.get("description", "") or "")
                             published_str = article.get("publishedAt", "")
                             try:
                                 published_at = datetime.fromisoformat(published_str.replace("Z", "+00:00"))
+                                if published_at.tzinfo is None:
+                                    published_at = published_at.replace(tzinfo=timezone.utc)
+                                else:
+                                    published_at = published_at.astimezone(timezone.utc)
                             except (ValueError, AttributeError):
                                 published_at = datetime.now(timezone.utc)
                             signals.append({
@@ -134,16 +140,25 @@ class NewsService:
                     response.raise_for_status()
                     root = ET.fromstring(response.text)
                     for item in root.findall("./channel/item")[:5]:
-                        title = item.findtext("title", "")
-                        description = item.findtext("description", "")
+                        title = html_to_text(item.findtext("title", ""))
+                        description = html_to_text(item.findtext("description", ""))
                         outlet = item.findtext("source", "Google News")
                         link = item.findtext("link", "")
+                        published_str = item.findtext("pubDate", "")
+                        try:
+                            published_at = parsedate_to_datetime(published_str)
+                            if published_at.tzinfo is None:
+                                published_at = published_at.replace(tzinfo=timezone.utc)
+                            else:
+                                published_at = published_at.astimezone(timezone.utc)
+                        except (TypeError, ValueError, OverflowError):
+                            published_at = datetime.now(timezone.utc)
                         combined = f"{title} {description}"
                         signals.append({
                             "source": "news", "title": title, "description": description,
                             "severity": self._score_severity(combined),
                             "affected_regions": self._extract_regions(combined),
-                            "published_at": datetime.now(timezone.utc),
+                            "published_at": published_at,
                             "evidence_sources": [{"provider": "Google News RSS", "outlet": outlet, "url": link}],
                         })
         except (httpx.HTTPError, ET.ParseError) as exc:

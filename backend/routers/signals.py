@@ -17,6 +17,7 @@ from backend.database.collections import SIGNAL_LOGS
 from backend.database.connection import get_db
 from backend.database.models import SignalLogBase, SignalLogResponse
 from backend.utils.logger import get_logger
+from backend.utils.html_text import html_to_text
 from backend.security import get_current_user
 from backend.audit import record_audit
 
@@ -48,6 +49,8 @@ def _serialize_doc(doc: dict) -> dict:
         doc["title"] = payload.get("title") or payload.get("headline") or f"Signal from {doc.get('source', 'unknown')}"
     if not doc.get("description"):
         doc["description"] = payload.get("description", "")
+    if isinstance(doc.get("description"), str):
+        doc["description"] = html_to_text(doc["description"])
     if not doc.get("severity"):
         doc["severity"] = payload.get("severity", 1)
     if not doc.get("affected_regions"):
@@ -57,6 +60,15 @@ def _serialize_doc(doc: dict) -> dict:
     for field, default in (("source_count", 0), ("genuineness_score", None), ("verification_status", None), ("evidence_sources", [])):
         if field not in doc:
             doc[field] = payload.get(field, default)
+
+    for field in ("processed_at", "created_at"):
+        timestamp = doc.get(field)
+        if isinstance(timestamp, datetime):
+            doc[field] = (
+                timestamp.replace(tzinfo=timezone.utc)
+                if timestamp.tzinfo is None
+                else timestamp.astimezone(timezone.utc)
+            )
 
     return doc
 

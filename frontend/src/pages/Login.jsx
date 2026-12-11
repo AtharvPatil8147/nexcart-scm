@@ -53,10 +53,10 @@ export default function Login() {
         </form>
         <div className="mt-6 border-t border-border pt-5">
           <p className="mb-3 text-xs font-medium text-text-secondary">Demo accounts</p>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 gap-2">  {/* change grid-cols-1 to grid-cols-3 if you want to show all 3 demo accounts */}
             {[
-              ['Admin', 'admin@nexcart.com', 'Admin@123456'],
-              ['Manager', 'manager@nexcart.com', 'Manager@123456'],
+              // ['Admin', 'admin@nexcart.com', 'Admin@123456'],
+              // ['Manager', 'manager@nexcart.com', 'Manager@123456'],
               ['Viewer', 'viewer@nexcart.com', 'Viewer@123456'],
             ].map(([label, demoEmail, demoPassword]) => (
               <button
@@ -73,7 +73,7 @@ export default function Login() {
             Demo accounts are created automatically outside production mode.
           </p>
         </div>
-        <p className="mt-6 text-xs leading-relaxed text-text-secondary">First deployment? Set the bootstrap administrator variables in <code>.env</code>, then restart the backend.</p>
+        <p className="mt-6 text-xs leading-relaxed text-text-secondary">Roles supported: Admin, Manager, Viewer</p>
       </section>
     </main>
   );

@@ -1,4 +1,4 @@
-import { Navigate, useLocation } from 'react-router-dom';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 
 export default function ProtectedRoute({ permission, roles, children }) {
@@ -8,5 +8,5 @@ export default function ProtectedRoute({ permission, roles, children }) {
   if (!isAuthenticated) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   if (roles && !roles.includes(user?.role)) return <Navigate to="/unauthorized" replace />;
   if (permission && !hasPermission(permission)) return <Navigate to="/unauthorized" replace />;
-  return children;
+  return children ?? <Outlet />;
 }
