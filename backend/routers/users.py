@@ -3,7 +3,7 @@
 from datetime import datetime, timezone
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 from pydantic import BaseModel, EmailStr, Field
 
 from backend.audit import record_audit
@@ -77,7 +77,7 @@ async def list_users(
 
 
 @router.post("", status_code=201, dependencies=[require_permission("users:create")])
-async def create_user(body: CreateUserRequest, current_user: dict = Depends(get_current_user)):
+async def create_user(body: CreateUserRequest, background_tasks: BackgroundTasks, current_user: dict = Depends(get_current_user)):
     validate_admin_role(body.role)
     email = body.email.lower()
     if await get_db()[USERS].find_one({"email": email}):
@@ -95,6 +95,8 @@ async def create_user(body: CreateUserRequest, current_user: dict = Depends(get_
     })
     document = await get_db()[USERS].find_one({"_id": result.inserted_id})
     await record_audit(current_user, "user.created", "user", str(result.inserted_id), {"role": body.role, "email": email})
+    from backend.services.email_automation import send_welcome_email
+    background_tasks.add_task(send_welcome_email, document["name"], document["email"])
     return public_user(document)
 
 

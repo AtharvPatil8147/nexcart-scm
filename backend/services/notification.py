@@ -1,94 +1,19 @@
 """
 NexCart — Notification Service (Push + Email)
 ================================================
-Sends nudge notifications via Firebase Cloud Messaging (push)
-and aiosmtplib (email). Gracefully degrades if keys are missing.
+Sends push notifications via Firebase Cloud Messaging and email via Maileroo.
 """
 
-from email.mime.multipart import MIMEMultipart
-from email.mime.text import MIMEText
 from typing import Any, Optional
 
 import httpx
 
 from backend.utils.logger import get_logger
 from backend.core.settings import settings
+from backend.services.email_templates import nudge_email
+from backend.services.maileroo import MailerooEmailService
 
 logger = get_logger("notification")
-
-
-def _build_html_email(subject: str, body: str, cta_text: str) -> str:
-    """Build a branded HTML email template."""
-    return f"""\
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{subject}</title>
-</head>
-<body style="margin:0;padding:0;background-color:#0A0A0F;font-family:Arial,Helvetica,sans-serif;">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#0A0A0F;">
-    <tr>
-      <td align="center" style="padding:40px 20px;">
-        <table role="presentation" width="600" cellspacing="0" cellpadding="0"
-               style="background-color:#12121A;border-radius:16px;border:1px solid #1E1E2E;">
-          <!-- Header -->
-          <tr>
-            <td style="background-color:#7C6DDD;padding:24px 32px;border-radius:16px 16px 0 0;">
-              <h1 style="margin:0;color:#FFFFFF;font-size:24px;font-weight:700;">
-                NexCart
-              </h1>
-              <p style="margin:4px 0 0;color:#E8E8F0;font-size:13px;opacity:0.85;">
-                Supply-Chain Intelligence Platform
-              </p>
-            </td>
-          </tr>
-          <!-- Body -->
-          <tr>
-            <td style="padding:32px;">
-              <h2 style="margin:0 0 16px;color:#E8E8F0;font-size:20px;">
-                {subject}
-              </h2>
-              <p style="margin:0 0 24px;color:#6E6E8A;font-size:15px;line-height:1.6;">
-                {body}
-              </p>
-              <!-- CTA Button -->
-              <table role="presentation" cellspacing="0" cellpadding="0">
-                <tr>
-                  <td style="border-radius:8px;background-color:#1D9E75;">
-                    <a href="#" style="display:inline-block;padding:14px 28px;
-                       color:#FFFFFF;text-decoration:none;font-size:15px;
-                       font-weight:600;border-radius:8px;">
-                      {cta_text}
-                    </a>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-          <!-- Footer -->
-          <tr>
-            <td style="padding:20px 32px;border-top:1px solid #1E1E2E;">
-              <p style="margin:0;color:#6E6E8A;font-size:12px;line-height:1.5;">
-                You are receiving this email because you are a NexCart customer.
-                <br>
-                <a href="#" style="color:#7C6DDD;text-decoration:underline;">
-                  Unsubscribe
-                </a>
-                &nbsp;|&nbsp;
-                <a href="#" style="color:#7C6DDD;text-decoration:underline;">
-                  Manage preferences
-                </a>
-              </p>
-            </td>
-          </tr>
-        </table>
-      </td>
-    </tr>
-  </table>
-</body>
-</html>"""
 
 
 class NotificationService:
@@ -96,10 +21,7 @@ class NotificationService:
 
     def __init__(self) -> None:
         self.firebase_key: str = settings.firebase_server_key
-        self.smtp_host: str = settings.smtp_host
-        self.smtp_port: int = settings.smtp_port
-        self.smtp_user: str = settings.smtp_user
-        self.smtp_password: str = settings.smtp_password
+        self.maileroo = MailerooEmailService()
 
     async def send_push(
         self,
@@ -178,59 +100,15 @@ class NotificationService:
         body: str,
         cta_text: str = "View Details",
     ) -> bool:
-        """
-        Send a branded HTML email via aiosmtplib.
-
-        Args:
-            to_email: Recipient email address
-            subject: Email subject line
-            body: Email body text
-            cta_text: Call-to-action button text
-
-        Returns:
-            bool: True if sent successfully (or gracefully logged)
-        """
-        if not self.smtp_user or not self.smtp_password:
-            logger.warning(
-                f"SMTP credentials not set — logging email: "
-                f"to={to_email}, subject='{subject}', body='{body}'"
-            )
-            return True  # Graceful degradation
-
-        try:
-            import aiosmtplib
-
-            html_content = _build_html_email(subject, body, cta_text)
-
-            message = MIMEMultipart("alternative")
-            message["From"] = f"NexCart <{self.smtp_user}>"
-            message["To"] = to_email
-            message["Subject"] = subject
-
-            # Plain text fallback
-            message.attach(MIMEText(body, "plain"))
-            # HTML version
-            message.attach(MIMEText(html_content, "html"))
-
-            await aiosmtplib.send(
-                message,
-                hostname=self.smtp_host,
-                port=self.smtp_port,
-                username=self.smtp_user,
-                password=self.smtp_password,
-                use_tls=False,
-                start_tls=True,
-            )
-
-            logger.info(f"Email sent to {to_email}: '{subject}'")
-            return True
-
-        except ImportError:
-            logger.error("aiosmtplib not installed — cannot send email")
-            return False
-        except Exception as exc:
-            logger.error(f"Email send error: {exc}")
-            return False
+        """Send an existing customer nudge through Maileroo's REST API."""
+        html_content, plain_content = nudge_email(subject, body, cta_text)
+        return await self.maileroo.send_email(
+            to_email=to_email,
+            subject=subject,
+            html=html_content,
+            plain=plain_content,
+            tag="customer-nudge",
+        )
 
 
 print("✓ notification.py complete")
