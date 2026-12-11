@@ -5,13 +5,23 @@ Main app: mounts routers, CORS, lifespan events,
 request logging middleware, and global error handler.
 """
 
+import sys
 import time
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
+from pathlib import Path
+from types import ModuleType
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse
+
+# Vercel runs this module from the backend service root, where its files are
+# flattened and imports using the repository-level `backend` package need an alias.
+if "backend" not in sys.modules:
+    backend_package = ModuleType("backend")
+    backend_package.__path__ = [str(Path(__file__).resolve().parent)]
+    sys.modules["backend"] = backend_package
 
 from backend.core.settings import settings, startup_health_check
 from backend.database.connection import close_mongo_connection, connect_to_mongo
