@@ -5,6 +5,7 @@
 import { useState } from 'react';
 import { Menu } from 'lucide-react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Analytics as VercelAnalytics } from '@vercel/analytics/react';
 import { useAuth } from './auth/AuthContext';
 import Sidebar from './components/Sidebar';
 import TopBar from './components/TopBar';
@@ -110,11 +111,14 @@ function MainLayout() {
 
 export default function App() {
   return (
-    <Routes>
-      <Route path="/login" element={<Login />} />
-      <Route path="/unauthorized" element={<Unauthorized />} />
-      <Route path="/" element={<RoleHomeRedirect />} />
-      <Route path="/*" element={<ProtectedRoute><MainLayout /></ProtectedRoute>} />
-    </Routes>
+    <>
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route path="/unauthorized" element={<Unauthorized />} />
+        <Route path="/" element={<RoleHomeRedirect />} />
+        <Route path="/*" element={<ProtectedRoute><MainLayout /></ProtectedRoute>} />
+      </Routes>
+      <VercelAnalytics />
+    </>
   );
 }
