@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { testDbConnection } from '../api/client';
 import clsx from 'clsx';
+import PageHeader from '../components/PageHeader';
 
 function SectionCard({ title, subtitle, icon: Icon, children, variant = 'default' }) {
   return (
@@ -115,7 +116,7 @@ function ConfirmDialog({ open, title, message, onConfirm, onCancel, loading }) {
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 animate-fade-in">
-      <div className="bg-bg-card border border-border rounded-card p-6 max-w-sm w-full mx-4 shadow-2xl">
+      <div className="bg-bg-card border border-border rounded-card p-6 max-w-sm w-full mx-4 shadow-lg">
         <div className="flex items-center gap-3 mb-4">
           <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-accent-danger/15">
             <AlertTriangle className="w-5 h-5 text-accent-danger" />
@@ -181,16 +182,11 @@ export default function Settings() {
 
   return (
     <div className="space-y-6 max-w-4xl animate-fade-in">
-      {/* ── Header ── */}
-      <div>
-        <h1 className="text-xl font-bold text-text-primary flex items-center gap-2">
-          <SettingsIcon className="w-5 h-5 text-accent-purple" />
-          Settings
-        </h1>
-        <p className="text-sm text-text-secondary mt-0.5">
-          Configure connections, API keys, and agent scheduling
-        </p>
-      </div>
+      <PageHeader
+        eyebrow="Configuration"
+        title="Platform settings"
+        description="Review connection configuration, API integrations, and agent scheduling."
+      />
 
       {/* ── Section 1: Database Connection ── */}
       <SectionCard

@@ -53,18 +53,21 @@ const WORKSPACES = {
   },
 };
 
-export default function Sidebar({ collapsed, onToggle }) {
+export default function Sidebar({ collapsed, onToggle, mobileOpen = false, onMobileClose }) {
   const location = useLocation();
   const { user, hasPermission } = useAuth();
   const workspace = WORKSPACES[user?.role] || WORKSPACES.viewer;
 
   return (
-    <aside className={clsx(
-      'flex h-screen shrink-0 flex-col border-r border-border bg-bg-card transition-all duration-200 ease-in-out',
-      collapsed ? 'w-[60px]' : 'w-[250px]'
+    <>
+      {mobileOpen && <button type="button" aria-label="Close navigation" onClick={onMobileClose} className="fixed inset-0 z-40 bg-slate-950/30 md:hidden" />}
+      <aside className={clsx(
+      'fixed inset-y-0 left-0 z-50 flex h-screen shrink-0 flex-col border-r border-border bg-bg-card transition-transform duration-200 ease-in-out md:relative md:z-auto md:translate-x-0',
+      collapsed ? 'w-[58px]' : 'w-[232px]',
+      mobileOpen ? 'translate-x-0' : '-translate-x-full'
     )}>
       <div className={clsx('flex h-[56px] items-center border-b border-border px-4', collapsed ? 'justify-center' : 'gap-3')}>
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent-purple/20"><Zap className="h-4 w-4 text-accent-purple" /></div>
+        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent-navy text-white"><Zap className="h-4 w-4" /></div>
         {!collapsed && <div className="min-w-0"><span className="block truncate text-lg font-bold tracking-tight text-text-primary">NexCart</span><span className="text-[10px] uppercase tracking-wider text-text-secondary">{workspace.name} workspace</span></div>}
       </div>
       <nav className="flex-1 space-y-5 overflow-y-auto px-2 py-4">
@@ -77,9 +80,9 @@ export default function Sidebar({ collapsed, onToggle }) {
               {links.map(({ path, label, icon: Icon }) => {
                 const active = location.pathname === path || location.pathname.startsWith(`${path}/`);
                 return <NavLink key={path} to={path} title={collapsed ? label : undefined} className={clsx(
-                  'group flex items-center gap-3 rounded-xl px-3 py-2.5 transition-all duration-150',
+                  'group flex items-center gap-3 rounded-lg px-3 py-2.5 transition-all duration-150',
                   collapsed && 'justify-center px-0',
-                  active ? 'bg-accent-purple/15 text-white' : 'text-text-secondary hover:bg-bg-hover hover:text-text-primary'
+                  active ? 'bg-accent-blue text-accent-navy' : 'text-text-secondary hover:bg-bg-hover hover:text-text-primary'
                 )}>
                   <Icon className={clsx('h-4.5 w-4.5 shrink-0', active ? 'text-accent-purple' : 'group-hover:text-text-primary')} />
                   {!collapsed && <span className="truncate text-xs font-medium">{label}</span>}
@@ -90,9 +93,10 @@ export default function Sidebar({ collapsed, onToggle }) {
           </div>;
         })}
       </nav>
-      <button onClick={onToggle} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} className="flex h-12 items-center justify-center border-t border-border text-text-secondary transition-colors hover:bg-bg-hover hover:text-text-primary">
+      <button onClick={onToggle} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} className="hidden h-12 items-center justify-center border-t border-border text-text-secondary transition-colors hover:bg-bg-hover hover:text-text-primary md:flex">
         {collapsed ? <ChevronRight className="h-4 w-4" /> : <div className="flex items-center gap-2"><ChevronLeft className="h-4 w-4" /><span className="text-xs font-medium">Collapse</span></div>}
       </button>
-    </aside>
+      </aside>
+    </>
   );
 }

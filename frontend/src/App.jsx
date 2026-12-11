@@ -3,6 +3,7 @@
  */
 
 import { useState } from 'react';
+import { Menu } from 'lucide-react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './auth/AuthContext';
 import Sidebar from './components/Sidebar';
@@ -55,12 +56,16 @@ function RoleHomeRedirect() {
 
 function MainLayout() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const location = useLocation();
 
   return (
     <div className="flex h-screen overflow-hidden bg-bg-base">
-      <Sidebar collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} />
+      <Sidebar collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} mobileOpen={mobileNavOpen} onMobileClose={() => setMobileNavOpen(false)} />
       <div className="flex min-w-0 flex-1 flex-col">
+        <button type="button" onClick={() => setMobileNavOpen(true)} aria-label="Open navigation" className="absolute left-3 top-3 z-30 rounded-lg border border-border bg-bg-card p-2 text-text-secondary md:hidden">
+          <Menu className="h-4 w-4" />
+        </button>
         <TopBar pageTitles={PAGE_TITLES} />
         <main className="flex-1 overflow-y-auto p-4 md:p-6">
           <Routes>

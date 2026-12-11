@@ -17,22 +17,16 @@ import { useAuth } from '../auth/AuthContext';
 import ConfirmationDialog from '../components/ConfirmationDialog';
 import RiskBadge from '../components/RiskBadge';
 import StatCard from '../components/StatCard';
+import PageHeader from '../components/PageHeader';
+import MetricStrip from '../components/MetricStrip';
 
 const cardClass = 'rounded-card border border-border bg-bg-card p-5';
 const roles = ['admin', 'manager', 'viewer'];
 const roleLabels = { admin: 'Admin', manager: 'Manager', viewer: 'Viewer' };
-const roleColors = ['#7C6DDD', '#1D9E75', '#EF9F27'];
+const roleColors = ['#365B85', '#147D64', '#8BAAC7'];
 
 function PageHeading({ eyebrow, title, description, icon: Icon }) {
-  return (
-    <header className="mb-6">
-      {eyebrow && <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.2em] text-accent-purple">{eyebrow}</p>}
-      <h1 className="flex items-center gap-2 text-xl font-bold text-text-primary">
-        {Icon && <Icon className="h-5 w-5 text-accent-purple" />}{title}
-      </h1>
-      {description && <p className="mt-1 text-sm text-text-secondary">{description}</p>}
-    </header>
-  );
+  return <PageHeader eyebrow={eyebrow} title={title} description={description} />;
 }
 
 function DataLink({ to, title, detail, icon: Icon }) {
@@ -66,64 +60,76 @@ export function AdminOverview() {
   const activeUsers = accounts.filter((account) => account.active).length;
 
   return (
-    <div className="space-y-6">
-      <PageHeading eyebrow="Platform governance" title="Admin overview" description="Platform access, service health, and system-wide activity." icon={Shield} />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <StatCard label="Registered users" value={users.data?.total ?? 0} icon={Users} color="purple" loading={users.isLoading} />
-        <StatCard label="Active users" value={activeUsers} icon={Activity} color="teal" loading={users.isLoading} />
-        <StatCard label="Inactive users" value={users.data ? users.data.total - activeUsers : 0} icon={Users} color="amber" loading={users.isLoading} />
-        <StatCard label="Monitored SKUs" value={stats.data?.total_skus ?? 0} icon={ShieldAlert} color="amber" loading={stats.isLoading} />
-        <StatCard label="Disruption records" value={disruptions.data?.total ?? 0} icon={Signal} color="purple" loading={disruptions.isLoading} />
-        <StatCard label="Signals · 24h" value={stats.data?.signal_events_24h ?? 0} icon={Radio} color="purple" loading={stats.isLoading} />
-        <StatCard label="Nudge campaigns" value={campaigns.data?.total ?? 0} icon={Activity} color="teal" loading={campaigns.isLoading} />
-      </div>
+    <div className="space-y-5">
+      <PageHeader
+        eyebrow="Platform governance"
+        title="Admin overview"
+        description="Platform access, service health, and system-wide activity."
+        actions={<Link to="/admin/activity" className="rounded-lg border border-border bg-bg-card px-3 py-2 text-xs font-medium text-text-primary hover:border-accent-steel">View activity</Link>}
+      />
+      <MetricStrip
+        columns={7}
+        loading={users.isLoading || stats.isLoading || disruptions.isLoading || campaigns.isLoading}
+        items={[
+          { label: 'Registered users', value: users.data?.total ?? 0 },
+          { label: 'Active users', value: activeUsers, detail: 'accounts' },
+          { label: 'Inactive users', value: users.data ? users.data.total - activeUsers : 0 },
+          { label: 'Monitored SKUs', value: stats.data?.total_skus ?? 0 },
+          { label: 'Disruption records', value: disruptions.data?.total ?? 0 },
+          { label: 'Signals · 24h', value: stats.data?.signal_events_24h ?? 0 },
+          { label: 'Nudge campaigns', value: campaigns.data?.total ?? 0 },
+        ]}
+      />
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.3fr)_minmax(300px,0.7fr)]">
-        <section className={cardClass}>
-          <div className="mb-4 flex items-center justify-between">
-            <div><h2 className="text-sm font-semibold text-text-primary">Platform services</h2><p className="mt-1 text-xs text-text-secondary">Live checks from the application and database health endpoints.</p></div>
-            <Link to="/admin/health" className="text-xs text-accent-purple">Details</Link>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="flex items-center gap-3 rounded-xl border border-border/70 bg-bg-base p-4">
-              <Activity className="h-5 w-5 text-accent-teal" /><div><p className="text-xs text-text-secondary">API service</p><p className="text-sm font-semibold text-text-primary">{stats.isError ? 'Unavailable' : 'Reachable'}</p></div>
+      <div className="grid gap-x-8 gap-y-5 border-t border-border pt-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)]">
+        <section>
+          <div className="mb-3 flex items-center justify-between">
+            <div>
+              <h2 className="text-sm font-semibold text-text-primary">Platform services</h2>
+              <p className="mt-0.5 text-[11px] text-text-secondary">Live application and database checks</p>
             </div>
-            <div className="flex items-center gap-3 rounded-xl border border-border/70 bg-bg-base p-4">
-              {db.data?.status === 'ok' ? <Database className="h-5 w-5 text-accent-teal" /> : <WifiOff className="h-5 w-5 text-accent-danger" />}
-              <div><p className="text-xs text-text-secondary">MongoDB</p><p className="text-sm font-semibold text-text-primary">{db.isLoading ? 'Checking…' : db.data?.status === 'ok' ? 'Connected' : 'Unavailable'}</p></div>
+            <Link to="/admin/health" className="text-xs font-medium text-accent-purple">Health details</Link>
+          </div>
+          <div className="divide-y divide-border border-y border-border">
+            <div className="flex items-center justify-between gap-4 py-3.5">
+              <div className="flex items-center gap-3"><Activity className="h-4 w-4 text-text-secondary" /><div><p className="text-xs font-medium text-text-primary">NexCart API</p><p className="mt-0.5 text-[10px] text-text-secondary">Application service</p></div></div>
+              <span className="flex items-center gap-2 text-xs font-medium text-accent-teal"><span className="h-1.5 w-1.5 rounded-full bg-accent-teal" />{stats.isError ? 'Unavailable' : 'Reachable'}</span>
+            </div>
+            <div className="flex items-center justify-between gap-4 py-3.5">
+              <div className="flex items-center gap-3">{db.data?.status === 'ok' ? <Database className="h-4 w-4 text-text-secondary" /> : <WifiOff className="h-4 w-4 text-accent-danger" />}<div><p className="text-xs font-medium text-text-primary">MongoDB</p><p className="mt-0.5 text-[10px] text-text-secondary">{db.data?.latency_ms != null ? `${db.data.latency_ms} ms response` : 'Database connection'}</p></div></div>
+              <span className={`flex items-center gap-2 text-xs font-medium ${db.data?.status === 'ok' ? 'text-accent-teal' : 'text-accent-danger'}`}><span className={`h-1.5 w-1.5 rounded-full ${db.data?.status === 'ok' ? 'bg-accent-teal' : 'bg-accent-danger'}`} />{db.isLoading ? 'Checking' : db.data?.status === 'ok' ? 'Connected' : 'Unavailable'}</span>
             </div>
           </div>
-          {db.data?.latency_ms != null && <p className="mt-3 text-xs text-text-secondary">Database response: {db.data.latency_ms} ms</p>}
         </section>
 
-        <section className={cardClass}>
+        <section>
           <h2 className="text-sm font-semibold text-text-primary">User distribution</h2>
-          <p className="mt-1 text-xs text-text-secondary">Accounts by assigned workspace role.</p>
-          {users.isLoading ? <div className="skeleton mt-4 h-48 rounded-xl" /> : accounts.length ? (
-            <div className="mt-3 flex items-center gap-2">
-              <ResponsiveContainer width="58%" height={180}>
-                <PieChart><Pie data={roleCounts} dataKey="value" nameKey="name" innerRadius={45} outerRadius={72} paddingAngle={3}>
+          <p className="mt-0.5 text-[11px] text-text-secondary">Accounts by workspace role</p>
+          {users.isLoading ? <div className="skeleton mt-4 h-40" /> : accounts.length ? (
+            <div className="mt-3 flex items-center gap-3">
+              <ResponsiveContainer width="55%" height={150}>
+                <PieChart><Pie data={roleCounts} dataKey="value" nameKey="name" innerRadius={38} outerRadius={58} paddingAngle={2}>
                   {roleCounts.map((entry) => <Cell key={entry.name} fill={entry.color} />)}
                 </Pie><Tooltip /></PieChart>
               </ResponsiveContainer>
-              <div className="space-y-3">{roleCounts.map((entry) => <div key={entry.name} className="flex items-center gap-2 text-xs"><span className="h-2 w-2 rounded-full" style={{ backgroundColor: entry.color }} /><span className="text-text-secondary">{entry.name}</span><strong className="ml-auto text-text-primary">{entry.value}</strong></div>)}</div>
+              <div className="min-w-[120px] flex-1 space-y-2">{roleCounts.map((entry) => <div key={entry.name} className="flex items-center gap-2 text-xs"><span className="h-2 w-2 rounded-full" style={{ backgroundColor: entry.color }} /><span className="text-text-secondary">{entry.name}</span><strong className="ml-auto font-semibold text-text-primary">{entry.value}</strong></div>)}</div>
             </div>
           ) : <p className="py-12 text-center text-xs text-text-secondary">No user records found.</p>}
         </section>
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-2">
-        <section className={cardClass}>
-          <div className="mb-4 flex items-center justify-between"><div><h2 className="text-sm font-semibold text-text-primary">Recent governance activity</h2><p className="mt-1 text-xs text-text-secondary">Latest recorded administrative and operational actions.</p></div><Link to="/admin/audit" className="text-xs text-accent-purple">Audit trail</Link></div>
+      <div className="grid border-t border-border pt-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(300px,0.65fr)] xl:gap-8">
+        <section>
+          <div className="mb-2 flex items-center justify-between"><h2 className="text-sm font-semibold text-text-primary">Recent governance activity</h2><Link to="/admin/audit" className="text-xs font-medium text-accent-purple">Full audit trail</Link></div>
           <AuditRows items={logs.data?.items || []} loading={logs.isLoading} />
         </section>
-        <section className={cardClass}>
-          <h2 className="mb-4 text-sm font-semibold text-text-primary">Governance shortcuts</h2>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <DataLink to="/admin/users" title="Manage users" detail="Create accounts and manage access." icon={Users} />
-            <DataLink to="/admin/access" title="Role & access" detail="Review effective permission grants." icon={Shield} />
-            <DataLink to="/admin/activity" title="Platform activity" detail="Review current platform signals." icon={Signal} />
-            <DataLink to="/admin/settings" title="Platform settings" detail="Review application settings." icon={Database} />
+        <section className="border-t border-border pt-5 xl:border-l xl:border-t-0 xl:pl-8 xl:pt-0">
+          <h2 className="mb-2 text-sm font-semibold text-text-primary">Administration</h2>
+          <div className="divide-y divide-border border-y border-border">
+            <Link to="/admin/users" className="flex items-center justify-between py-3 text-xs text-text-primary hover:text-accent-purple">Manage users<ArrowUpRight className="h-3.5 w-3.5" /></Link>
+            <Link to="/admin/access" className="flex items-center justify-between py-3 text-xs text-text-primary hover:text-accent-purple">Role and access<ArrowUpRight className="h-3.5 w-3.5" /></Link>
+            <Link to="/admin/activity" className="flex items-center justify-between py-3 text-xs text-text-primary hover:text-accent-purple">Platform activity<ArrowUpRight className="h-3.5 w-3.5" /></Link>
+            <Link to="/admin/settings" className="flex items-center justify-between py-3 text-xs text-text-primary hover:text-accent-purple">Platform settings<ArrowUpRight className="h-3.5 w-3.5" /></Link>
           </div>
         </section>
       </div>

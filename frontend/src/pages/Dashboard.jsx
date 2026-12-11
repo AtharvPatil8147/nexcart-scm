@@ -21,12 +21,14 @@ import DisruptionFeed from '../components/DisruptionFeed';
 import NudgeCard from '../components/NudgeCard';
 import { useAuth } from '../auth/AuthContext';
 import RiskBadge from '../components/RiskBadge';
+import PageHeader from '../components/PageHeader';
+import MetricStrip from '../components/MetricStrip';
 
 const RISK_COLORS = {
-  low: '#1D9E75',
-  medium: '#EF9F27',
-  high: '#F97316',
-  critical: '#E24B4A',
+  low: '#147D64',
+  medium: '#B54708',
+  high: '#365B85',
+  critical: '#C4320A',
 };
 
 const CURRENCY_FMT = new Intl.NumberFormat('en-US', {
@@ -111,46 +113,23 @@ export default function Dashboard() {
   const totalSkus = donutData.reduce((sum, d) => sum + d.value, 0);
 
   return (
-    <div className="space-y-6 animate-fade-in">
-      {/* ── Row 1: KPI Stat Cards ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-        <StatCard
-          label="Total SKUs"
-          value={stats?.total_skus || 0}
-          icon={Package}
-          color="teal"
-          loading={statsLoading}
-        />
-        <StatCard
-          label="At Risk SKUs"
-          value={stats?.at_risk_count || 0}
-          icon={ShieldAlert}
-          color="amber"
-          loading={statsLoading}
-        />
-        <StatCard
-          label="Nudges Sent Today"
-          value={stats?.nudges_sent_today || 0}
-          icon={Bell}
-          color="purple"
-          loading={statsLoading}
-        />
-        <StatCard
-          label="Revenue Recovered (7d)"
-          value={stats?.revenue_recovered_7d || 0}
-          unit="USD"
-          icon={TrendingUp}
-          color="teal"
-          loading={statsLoading}
-        />
-        <StatCard
-          label="Signals (24h)"
-          value={stats?.signal_events_24h || 0}
-          icon={Radio}
-          color="purple"
-          loading={statsLoading}
-        />
-      </div>
+    <div className="space-y-5 animate-fade-in">
+      <PageHeader
+        eyebrow="Operations"
+        title="Operations overview"
+        description="Current inventory exposure, disruption activity, and response priorities."
+      />
+      <MetricStrip
+        columns={5}
+        loading={statsLoading}
+        items={[
+          { label: 'Total SKUs', value: stats?.total_skus || 0 },
+          { label: 'At-risk SKUs', value: stats?.at_risk_count || 0, tone: 'text-accent-amber' },
+          { label: 'Nudges sent today', value: stats?.nudges_sent_today || 0 },
+          { label: 'Revenue recovered · 7d', value: stats?.revenue_recovered_7d || 0, detail: 'USD' },
+          { label: 'Signals · 24h', value: stats?.signal_events_24h || 0 },
+        ]}
+      />
 
       {/* ── Row 2: At-Risk SKUs + Risk Donut ── */}
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
@@ -161,7 +140,7 @@ export default function Dashboard() {
               Top At-Risk SKUs
             </h2>
             <button
-              onClick={() => navigate('/skus')}
+              onClick={() => navigate('/manager/inventory')}
               className="flex items-center gap-1 text-xs text-accent-purple hover:text-accent-purple/80 transition-colors"
             >
               View all <ArrowRight className="w-3 h-3" />
@@ -171,7 +150,7 @@ export default function Dashboard() {
             skus={skuData?.items || []}
             loading={skusLoading}
             showPagination={false}
-            onRowClick={(sku) => navigate(`/skus`)}
+            onRowClick={() => navigate('/manager/inventory')}
           />
         </div>
 
@@ -198,7 +177,7 @@ export default function Dashboard() {
                   {donutData.map((entry) => (
                     <Cell
                       key={entry.name}
-                      fill={RISK_COLORS[entry.name] || '#6E6E8A'}
+                      fill={RISK_COLORS[entry.name] || '#8BAAC7'}
                     />
                   ))}
                   {/* Center label */}

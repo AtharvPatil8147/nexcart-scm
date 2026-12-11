@@ -37,10 +37,10 @@ export default function Login() {
 
 
   return (
-    <main className="min-h-screen bg-bg-base flex items-center justify-center px-4">
-      <section className="w-full max-w-md bg-bg-card border border-border rounded-card p-8 shadow-2xl shadow-black/20">
+    <main className="min-h-screen bg-bg-base flex items-center justify-center px-4 py-8">
+      <section className="w-full max-w-md bg-bg-card border border-border rounded-card p-6 md:p-8 shadow-sm">
         <div className="flex items-center gap-3 mb-7">
-          <span className="flex items-center justify-center w-10 h-10 rounded-xl bg-accent-purple/20"><Zap className="w-5 h-5 text-accent-purple" /></span>
+          <span className="flex items-center justify-center w-10 h-10 rounded-lg bg-accent-navy"><Zap className="w-5 h-5 text-white" /></span>
           <div><h1 className="text-xl font-bold text-text-primary">NexCart</h1><p className="text-xs text-text-secondary">Supply-chain intelligence</p></div>
         </div>
         <h2 className="text-lg font-semibold text-text-primary">Sign in</h2>

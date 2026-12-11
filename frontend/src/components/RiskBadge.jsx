@@ -7,27 +7,27 @@ import clsx from 'clsx';
 
 const RISK_STYLES = {
   low: {
-    bg: 'bg-emerald-900/30',
+    bg: 'bg-emerald-50',
     text: 'text-accent-teal',
-    border: 'border-emerald-700/50',
+    border: 'border-emerald-200',
     dot: 'bg-accent-teal',
   },
   medium: {
-    bg: 'bg-amber-900/30',
+    bg: 'bg-amber-50',
     text: 'text-accent-amber',
-    border: 'border-amber-700/50',
+    border: 'border-amber-200',
     dot: 'bg-accent-amber',
   },
   high: {
-    bg: 'bg-orange-900/30',
-    text: 'text-orange-400',
-    border: 'border-orange-700/50',
-    dot: 'bg-orange-400',
+    bg: 'bg-blue-50',
+    text: 'text-accent-purple',
+    border: 'border-blue-200',
+    dot: 'bg-accent-purple',
   },
   critical: {
-    bg: 'bg-red-900/30',
+    bg: 'bg-red-50',
     text: 'text-accent-danger',
-    border: 'border-red-700/50',
+    border: 'border-red-200',
     dot: 'bg-accent-danger',
   },
 };

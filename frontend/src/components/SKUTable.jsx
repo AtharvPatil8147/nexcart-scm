@@ -42,11 +42,11 @@ export default function SKUTable({ skus = [], loading = false, onRowClick, showP
   }
 
   return (
-    <div className="overflow-x-auto rounded-card border border-border">
+    <div className="overflow-x-auto border-y border-border">
       <table className="w-full text-sm">
         <thead>
-          <tr className="border-b border-border bg-bg-card/50">
-            <th className="px-4 py-3 text-left text-xs font-semibold text-text-secondary uppercase tracking-wider">SKU ID</th>
+          <tr className="border-b border-border bg-bg-hover/60">
+            <th className="px-4 py-3 text-left text-[10px] font-semibold text-text-secondary uppercase tracking-wider">SKU ID</th>
             <th className="px-4 py-3 text-left text-xs font-semibold text-text-secondary uppercase tracking-wider">Name</th>
             <th className="px-4 py-3 text-left text-xs font-semibold text-text-secondary uppercase tracking-wider hidden md:table-cell">Category</th>
             <th className="px-4 py-3 text-right text-xs font-semibold text-text-secondary uppercase tracking-wider">Stock</th>

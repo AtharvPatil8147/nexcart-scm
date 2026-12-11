@@ -6,6 +6,7 @@ import {
 } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import ConfirmationDialog from '../components/ConfirmationDialog';
+import PageHeader from '../components/PageHeader';
 
 const ROLES = [
   ['admin','Admin'],
@@ -17,7 +18,7 @@ function Modal({ open, title, onClose, children }) {
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-      <div className="w-full max-w-md rounded-card border border-border bg-bg-card p-6 shadow-2xl">
+      <div className="w-full max-w-md rounded-card border border-border bg-bg-card p-6 shadow-lg">
         <h2 className="mb-5 text-sm font-semibold text-text-primary">{title}</h2>
         {children}
       </div>
@@ -84,25 +85,24 @@ export default function UserManagement() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex rounded-xl border border-border bg-bg-card p-1">
-          {[['users','Users'],['audit','Audit log']].map(([value, label]) => (
-            <button key={value} onClick={() => setTab(value)} className={`rounded-lg px-3 py-2 text-xs font-semibold ${tab === value ? 'bg-accent-purple/15 text-accent-purple' : 'text-text-secondary'}`}>{label}</button>
-          ))}
-        </div>
-        {tab === 'users' && (
-          <button onClick={() => setCreateOpen(true)} className="flex items-center gap-2 rounded-xl bg-accent-purple px-4 py-2.5 text-xs font-semibold text-white">
-            <UserPlus className="h-4 w-4" />Create user
-          </button>
-        )}
+      <PageHeader
+        eyebrow="Governance"
+        title="User management"
+        description="Create accounts, assign roles, and manage account access."
+        actions={tab === 'users' ? <button onClick={() => setCreateOpen(true)} className="flex items-center gap-2 rounded-lg bg-accent-purple px-3.5 py-2 text-xs font-semibold text-white"><UserPlus className="h-4 w-4" />Create user</button> : null}
+      />
+      <div className="flex border-b border-border">
+        {[['users','Users'],['audit','Audit log']].map(([value, label]) => (
+          <button key={value} onClick={() => setTab(value)} className={`border-b-2 px-3 py-2 text-xs font-medium ${tab === value ? 'border-accent-purple text-accent-navy' : 'border-transparent text-text-secondary hover:text-text-primary'}`}>{label}</button>
+        ))}
       </div>
 
       {tab === 'users' ? (
         <>
-          <div className="grid gap-3 rounded-card border border-border bg-bg-card p-4 md:grid-cols-[1fr_220px_180px]">
-            <div className="relative"><Search className="absolute left-3 top-2.5 h-4 w-4 text-text-secondary" /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name or email" className="w-full rounded-xl border border-border bg-bg-base py-2 pl-9 pr-3 text-sm text-text-primary" /></div>
-            <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} className="rounded-xl border border-border bg-bg-base px-3 py-2 text-sm text-text-primary"><option value="">All roles</option>{ROLES.map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select>
-            <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="rounded-xl border border-border bg-bg-base px-3 py-2 text-sm text-text-primary"><option value="">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select>
+          <div className="grid gap-2 border-y border-border py-3 md:grid-cols-[1fr_220px_180px]">
+            <div className="relative"><Search className="absolute left-3 top-2.5 h-4 w-4 text-text-secondary" /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name or email" className="field-control w-full pl-9 pr-3 text-sm" /></div>
+            <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} className="field-control px-3 text-sm"><option value="">All roles</option>{ROLES.map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select>
+            <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="field-control px-3 text-sm"><option value="">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select>
           </div>
           <div className="overflow-x-auto rounded-card border border-border bg-bg-card">
             <table className="w-full text-left">

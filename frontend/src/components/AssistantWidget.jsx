@@ -94,7 +94,7 @@ export default function AssistantWidget() {
     <>
       {open && (
         <section
-          className="fixed bottom-24 right-4 z-[70] flex h-[min(36rem,calc(100dvh-8rem))] w-[min(25rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-border bg-bg-card shadow-2xl shadow-black/50 animate-fade-in sm:right-6"
+          className="fixed bottom-20 right-4 z-[70] flex h-[min(36rem,calc(100dvh-7rem))] w-[min(25rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-card border border-border bg-bg-card shadow-lg animate-fade-in sm:right-6"
           role="dialog"
           aria-label="NexCart operations assistant"
           aria-modal="false"
@@ -146,7 +146,7 @@ export default function AssistantWidget() {
               <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4" aria-live="polite">
                 {messages.map((message, index) => (
                   <div key={`${message.role}-${index}`} className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                    <div className={`max-w-[88%] rounded-2xl px-3.5 py-3 ${message.role === 'user' ? 'rounded-br-md bg-accent-purple text-white' : 'rounded-bl-md border border-border bg-bg-base text-text-primary'}`}>
+                    <div className={`max-w-[88%] rounded-card px-3.5 py-3 ${message.role === 'user' ? 'rounded-br-md bg-accent-purple text-white' : 'rounded-bl-md border border-border bg-bg-base text-text-primary'}`}>
                       <p className="whitespace-pre-wrap text-xs leading-relaxed">{message.text}</p>
                       {message.source && <div className="mt-2 border-t border-border/70 pt-2"><SourceLabel source={message.source} /></div>}
                       {message.notice && <p className="mt-2 text-[10px] leading-relaxed text-accent-amber" role="status">{message.notice}</p>}

@@ -14,11 +14,11 @@ const SOURCE_ICONS = {
 
 const SEVERITY_COLORS = [
   '', // 0 - unused
-  'bg-emerald-900/40 text-accent-teal',
-  'bg-amber-900/40 text-accent-amber',
-  'bg-orange-900/40 text-orange-400',
-  'bg-red-900/30 text-accent-danger',
-  'bg-red-900/50 text-red-300',
+  'bg-emerald-50 text-accent-teal',
+  'bg-amber-50 text-accent-amber',
+  'bg-blue-50 text-accent-purple',
+  'bg-red-50 text-accent-danger',
+  'bg-red-100 text-accent-danger',
 ];
 
 function timeAgo(dateStr) {
