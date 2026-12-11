@@ -15,6 +15,7 @@ import useSSE from '../hooks/useSSE';
 import RiskBadge from '../components/RiskBadge';
 import clsx from 'clsx';
 import { useAuth } from '../auth/AuthContext';
+import PageHeader from '../components/PageHeader';
 
 const SOURCE_TABS = [
   { key: 'all', label: 'All', icon: Radio },
@@ -66,7 +67,6 @@ function SignalCard({ signal, index }) {
       className={clsx(
         'bg-bg-card border border-border rounded-card p-4',
         'hover:border-border/80 transition-all duration-200',
-        'hover:shadow-lg hover:shadow-black/10',
         'animate-fade-in'
       )}
       style={{ animationDelay: `${index * 40}ms` }}
@@ -363,28 +363,13 @@ export default function Signals() {
 
   return (
     <div className="space-y-5 animate-fade-in">
-      {/* ── Header ── */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div>
-            <h1 className="text-xl font-bold text-text-primary flex items-center gap-2">
-              <Radio className="w-5 h-5 text-accent-purple" />
-              Signal Intelligence
-            </h1>
-            <p className="text-sm text-text-secondary mt-0.5">
-              Real-time disruption signal monitoring
-            </p>
-          </div>
-          {/* Live Indicator */}
-          {sseConnected && (
-            <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-accent-teal/10 border border-accent-teal/20">
-              <span className="w-2 h-2 rounded-full bg-accent-teal animate-pulse-dot" />
-              <span className="text-xs font-semibold text-accent-teal">LIVE</span>
-            </span>
-          )}
-        </div>
-
-        {hasPermission('signals:ingest') && <button
+      <PageHeader
+        eyebrow="Supply chain intelligence"
+        title="Signal monitor"
+        description="News, weather, and shipping signals associated with current disruption risk."
+        actions={<>
+          {sseConnected && <span className="flex items-center gap-1.5 text-xs font-medium text-accent-teal"><span className="h-1.5 w-1.5 rounded-full bg-accent-teal" />Live feed</span>}
+          {hasPermission('signals:ingest') && <button
           onClick={() => setShowForm(!showForm)}
           className={clsx(
             'flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold',
@@ -397,7 +382,8 @@ export default function Signals() {
           {showForm ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
           {showForm ? 'Cancel' : 'Ingest Manual Signal'}
         </button>}
-      </div>
+        </>}
+      />
 
       {/* ── Ingest Form ── */}
       {showForm && hasPermission('signals:ingest') && (
@@ -409,16 +395,16 @@ export default function Signals() {
       )}
 
       {/* ── Filter Tabs ── */}
-      <div className="flex items-center gap-1 p-1 bg-bg-card border border-border rounded-xl w-fit">
+      <div className="flex w-fit items-center gap-1 border-b border-border">
         {SOURCE_TABS.map(({ key, label, icon: TabIcon }) => (
           <button
             key={key}
             onClick={() => setActiveTab(key)}
             className={clsx(
-              'flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium transition-all duration-200',
+              'flex items-center gap-1.5 border-b-2 px-3 py-2 text-xs font-medium transition-all duration-200',
               activeTab === key
-                ? 'bg-accent-purple/15 text-accent-purple'
-                : 'text-text-secondary hover:text-text-primary hover:bg-bg-hover'
+                ? 'border-accent-purple text-accent-navy'
+                : 'border-transparent text-text-secondary hover:text-text-primary'
             )}
           >
             <TabIcon className="w-3.5 h-3.5" />

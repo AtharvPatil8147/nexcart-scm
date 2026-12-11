@@ -16,6 +16,7 @@ import { getRiskTrend, getNudgeConversion, getStats, getSkus } from '../api/clie
 import StatCard from '../components/StatCard';
 import RiskBadge from '../components/RiskBadge';
 import clsx from 'clsx';
+import PageHeader from '../components/PageHeader';
 
 function ChartSkeleton({ height = 300 }) {
   return (
@@ -89,19 +90,11 @@ export default function Analytics() {
 
   return (
     <div className="space-y-6 animate-fade-in">
-      {/* ── Header + Date Range ── */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-text-primary flex items-center gap-2">
-            <BarChart2 className="w-5 h-5 text-accent-purple" />
-            Analytics & Insights
-          </h1>
-          <p className="text-sm text-text-secondary mt-0.5">
-            Track risk trends and campaign performance
-          </p>
-        </div>
-
-      </div>
+      <PageHeader
+        eyebrow="Performance"
+        title="Analytics and trends"
+        description="Track 30-day risk movement and campaign conversion performance."
+      />
 
       {/* ── Row 1: Summary Metric Cards ── */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -140,19 +133,19 @@ export default function Analytics() {
         ) : trendChartData.length ? (
           <ResponsiveContainer width="100%" height={320}>
             <LineChart data={trendChartData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#1E1E2E" />
+              <CartesianGrid strokeDasharray="3 3" stroke="#E4EAF1" />
               <XAxis
                 dataKey="date"
-                tick={{ fontSize: 11, fill: '#6E6E8A' }}
+                tick={{ fontSize: 11, fill: '#667085' }}
                 tickLine={false}
-                axisLine={{ stroke: '#1E1E2E' }}
+                axisLine={{ stroke: '#E4EAF1' }}
                 interval="preserveStartEnd"
               />
               <YAxis
                 domain={[0, 100]}
-                tick={{ fontSize: 11, fill: '#6E6E8A' }}
+                tick={{ fontSize: 11, fill: '#667085' }}
                 tickLine={false}
-                axisLine={{ stroke: '#1E1E2E' }}
+                axisLine={{ stroke: '#E4EAF1' }}
               />
               <Tooltip content={<CustomTooltip />} />
               <Legend
@@ -160,10 +153,10 @@ export default function Analytics() {
                 align="right"
                 iconType="circle"
                 iconSize={8}
-                wrapperStyle={{ fontSize: '11px', color: '#6E6E8A' }}
+                wrapperStyle={{ fontSize: '11px', color: '#667085' }}
               />
-              <Line type="monotone" dataKey="avg_risk" name="Avg Risk Score" stroke="#7C6DDD" strokeWidth={2} dot={false} activeDot={{ r: 4, strokeWidth: 0 }} />
-              <Line type="monotone" dataKey="at_risk" name="At-Risk Count" stroke="#E24B4A" strokeWidth={2} dot={false} activeDot={{ r: 4, strokeWidth: 0 }} />
+              <Line type="monotone" dataKey="avg_risk" name="Avg Risk Score" stroke="#365B85" strokeWidth={2} dot={false} activeDot={{ r: 4, strokeWidth: 0 }} />
+              <Line type="monotone" dataKey="at_risk" name="At-Risk Count" stroke="#C4320A" strokeWidth={2} dot={false} activeDot={{ r: 4, strokeWidth: 0 }} />
             </LineChart>
           </ResponsiveContainer>
         ) : <p className="py-16 text-center text-xs text-text-secondary">No risk trend data available.</p>}
@@ -181,17 +174,17 @@ export default function Analytics() {
           ) : conversionData?.sent ? (
             <ResponsiveContainer width="100%" height={260}>
               <BarChart data={conversionChartData} barGap={4}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1E1E2E" />
+                <CartesianGrid strokeDasharray="3 3" stroke="#E4EAF1" />
                 <XAxis
                   dataKey="stage"
-                  tick={{ fontSize: 12, fill: '#6E6E8A' }}
+                  tick={{ fontSize: 12, fill: '#667085' }}
                   tickLine={false}
-                  axisLine={{ stroke: '#1E1E2E' }}
+                  axisLine={{ stroke: '#E4EAF1' }}
                 />
                 <YAxis
-                  tick={{ fontSize: 11, fill: '#6E6E8A' }}
+                  tick={{ fontSize: 11, fill: '#667085' }}
                   tickLine={false}
-                  axisLine={{ stroke: '#1E1E2E' }}
+                  axisLine={{ stroke: '#E4EAF1' }}
                 />
                 <Tooltip content={<CustomTooltip />} />
                 <Legend
@@ -199,9 +192,9 @@ export default function Analytics() {
                   align="right"
                   iconType="circle"
                   iconSize={8}
-                  wrapperStyle={{ fontSize: '11px', color: '#6E6E8A' }}
+                  wrapperStyle={{ fontSize: '11px', color: '#667085' }}
                 />
-                <Bar dataKey="count" name="Campaigns" fill="#7C6DDD" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="count" name="Campaigns" fill="#365B85" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           ) : <p className="py-16 text-center text-xs text-text-secondary">No campaign conversion data available.</p>}

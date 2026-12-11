@@ -61,8 +61,7 @@ export default function StatCard({ label, value, unit, trend, icon: Icon, color 
   return (
     <div className={clsx(
       'bg-bg-card border border-border rounded-card p-5',
-      'hover:border-border/80 transition-all duration-200',
-      'hover:shadow-lg hover:shadow-black/20'
+      'hover:border-accent-steel/70 transition-all duration-200',
     )}>
       <div className="flex items-start justify-between mb-3">
         <span className="text-sm text-text-secondary font-medium">{label}</span>

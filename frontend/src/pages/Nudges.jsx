@@ -16,6 +16,7 @@ import {
 import NudgeCard from '../components/NudgeCard';
 import ConfirmationDialog from '../components/ConfirmationDialog';
 import clsx from 'clsx';
+import PageHeader from '../components/PageHeader';
 
 const STATUS_TABS = ['all', 'pending', 'sent', 'opened', 'converted'];
 const CHANNEL_FILTERS = ['all', 'push', 'email'];
@@ -132,18 +133,11 @@ export default function Nudges() {
 
   return (
     <div className="space-y-5 animate-fade-in">
-      {/* ── Header ── */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-text-primary flex items-center gap-2">
-            <Bell className="w-5 h-5 text-accent-purple" />
-            Nudge Campaigns
-          </h1>
-          <p className="text-sm text-text-secondary mt-0.5">
-            Manage personalised customer restock nudges
-          </p>
-        </div>
-        <button
+      <PageHeader
+        eyebrow="Customer operations"
+        title="Nudge campaigns"
+        description="Manage personalized restock campaigns and review conversion performance."
+        actions={<button
           onClick={() => setConfirmAgentRun(true)}
           disabled={agentMutation.isPending}
           className={clsx(
@@ -159,8 +153,8 @@ export default function Nudges() {
             <Play className="w-4 h-4" />
           )}
           Run Nudge Agent
-        </button>
-      </div>
+        </button>}
+      />
       {agentNotice && <p className={`rounded-lg border p-3 text-xs leading-relaxed ${agentError ? 'border-accent-danger/20 bg-accent-danger/5 text-accent-danger' : 'border-accent-amber/20 bg-accent-amber/5 text-accent-amber'}`} role={agentError ? 'alert' : 'status'}>{agentNotice}</p>}
 
       {/* ── Conversion Funnel ── */}

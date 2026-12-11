@@ -55,7 +55,7 @@ export default function ConfirmationDialog({
         aria-modal="true"
         aria-labelledby="confirmation-dialog-title"
         aria-describedby="confirmation-dialog-message"
-        className="w-full max-w-md rounded-card border border-border bg-bg-card p-6 shadow-2xl"
+        className="w-full max-w-md rounded-card border border-border bg-bg-card p-6 shadow-lg"
       >
         <h2 id="confirmation-dialog-title" className="text-sm font-semibold text-text-primary">{title}</h2>
         <p id="confirmation-dialog-message" className="mt-2 text-sm leading-relaxed text-text-secondary">{message}</p>

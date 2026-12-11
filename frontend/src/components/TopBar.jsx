@@ -99,7 +99,7 @@ export default function TopBar({ pageTitles = {} }) {
   };
 
   return (
-    <header className="flex items-center justify-between h-[56px] px-6 bg-bg-card border-b border-border shrink-0">
+    <header className="flex items-center justify-between h-[56px] pl-14 pr-3 md:px-6 bg-bg-card border-b border-border shrink-0">
       {/* Left: Page Title */}
       <h1 className="text-lg font-semibold text-text-primary truncate">
         {pageTitle}
@@ -133,7 +133,7 @@ export default function TopBar({ pageTitles = {} }) {
             )}
           </button>
           {notificationsOpen && (
-            <section role="dialog" aria-label="Operational notifications" className="absolute right-0 top-12 z-[60] w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-border bg-bg-card shadow-2xl">
+            <section role="dialog" aria-label="Operational notifications" className="absolute right-0 top-12 z-[60] w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-card border border-border bg-bg-card shadow-lg">
               <div className="flex items-center justify-between border-b border-border px-4 py-3">
                 <div>
                   <h2 className="text-sm font-semibold text-text-primary">Operational alerts</h2>

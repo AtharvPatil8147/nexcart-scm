@@ -15,6 +15,8 @@ import RiskBadge from '../components/RiskBadge';
 import ConfirmationDialog from '../components/ConfirmationDialog';
 import clsx from 'clsx';
 import { useAuth } from '../auth/AuthContext';
+import PageHeader from '../components/PageHeader';
+import MetricStrip from '../components/MetricStrip';
 
 const CATEGORIES = ['All', 'Electronics', 'Apparel', 'Food', 'Pharma', 'Home Goods'];
 const RISK_LEVELS = ['all', 'low', 'medium', 'high', 'critical'];
@@ -291,17 +293,11 @@ export default function SKURisk({ readOnly = false }) {
   return (
     <div className="space-y-5 animate-fade-in">
       {/* ── Header ── */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-text-primary flex items-center gap-2">
-            <ShieldAlert className="w-5 h-5 text-accent-purple" />
-            {readOnly ? 'Risk Explorer' : 'SKU Risk Radar'}
-          </h1>
-          <p className="text-sm text-text-secondary mt-0.5">
-            {readOnly ? 'Explore product risk exposure and stock levels. Read-only access.' : 'Monitor inventory exposure and manage supply chain risk across all SKUs.'}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
+      <PageHeader
+        eyebrow={readOnly ? 'Intelligence' : 'Inventory operations'}
+        title={readOnly ? 'Risk explorer' : 'Inventory & SKU risk'}
+        description={readOnly ? 'Review product exposure and stock levels in read-only mode.' : 'Monitor inventory exposure and manage supply chain risk across the SKU catalog.'}
+        actions={<>
         {hasPermission('sku:create') && <button
           onClick={() => setCreateOpen(true)}
           className="flex items-center gap-2 rounded-xl border border-border bg-bg-card px-4 py-2.5 text-sm font-semibold text-text-primary hover:border-accent-purple/40"
@@ -323,8 +319,8 @@ export default function SKURisk({ readOnly = false }) {
           )}
           Run Disruption Agent
         </button>}
-        </div>
-      </div>
+        </>}
+      />
       {agentNotice && <p className={`rounded-lg border p-3 text-xs leading-relaxed ${agentError ? 'border-accent-danger/20 bg-accent-danger/5 text-accent-danger' : 'border-accent-amber/20 bg-accent-amber/5 text-accent-amber'}`} role={agentError ? 'alert' : 'status'}>{agentNotice}</p>}
 
       {createOpen && (
@@ -337,7 +333,7 @@ export default function SKURisk({ readOnly = false }) {
               current_stock: Number(newSku.current_stock),
               reorder_point: Number(newSku.reorder_point),
             });
-          }} className="w-full max-w-lg space-y-4 rounded-card border border-border bg-bg-card p-6 shadow-2xl">
+          }} className="w-full max-w-lg space-y-4 rounded-card border border-border bg-bg-card p-6 shadow-lg">
             <div className="flex items-center justify-between"><div><h2 className="text-sm font-semibold text-text-primary">Add inventory SKU</h2><p className="mt-1 text-xs text-text-secondary">New products start at low risk until scored by the disruption agent.</p></div><button type="button" onClick={() => setCreateOpen(false)} aria-label="Close form"><X className="h-4 w-4 text-text-secondary" /></button></div>
             {createError && <p role="alert" className="rounded-lg bg-accent-danger/10 p-3 text-xs text-accent-danger">{createError}</p>}
             <div className="grid gap-3 sm:grid-cols-2">
@@ -367,7 +363,7 @@ export default function SKURisk({ readOnly = false }) {
                 reorder_point: Number(formData.get('reorder_point')),
               },
             });
-          }} className="w-full max-w-lg space-y-4 rounded-card border border-border bg-bg-card p-6 shadow-2xl">
+          }} className="w-full max-w-lg space-y-4 rounded-card border border-border bg-bg-card p-6 shadow-lg">
             <div className="flex items-center justify-between"><div><h2 className="text-sm font-semibold text-text-primary">Update inventory</h2><p className="mt-1 text-xs text-text-secondary">{editingSku.sku_id}</p></div><button type="button" onClick={() => setEditingSku(null)} aria-label="Close form"><X className="h-4 w-4 text-text-secondary" /></button></div>
             {editError && <p role="alert" className="rounded-lg bg-accent-danger/10 p-3 text-xs text-accent-danger">{editError}</p>}
             <label className="block text-xs text-text-secondary">Product name<input name="name" required defaultValue={editingSku.name} className="mt-1 w-full rounded-xl border border-border bg-bg-base px-3 py-2 text-sm text-text-primary" /></label>
@@ -382,25 +378,15 @@ export default function SKURisk({ readOnly = false }) {
       )}
 
       {/* ── Stats Bar ── */}
-      <div className="flex items-center gap-6 px-4 py-3 bg-bg-card border border-border rounded-xl">
-        <div className="flex items-center gap-2">
-          <Package className="w-4 h-4 text-text-secondary" />
-          <span className="text-sm text-text-secondary">Total:</span>
-          <span className="text-sm font-bold text-text-primary">{total}</span>
-        </div>
-        <div className="w-px h-5 bg-border" />
-        <div className="flex items-center gap-2">
-          <ShieldAlert className="w-4 h-4 text-accent-amber" />
-          <span className="text-sm text-text-secondary">At Risk:</span>
-          <span className="text-sm font-bold text-accent-amber">{atRisk}</span>
-        </div>
-        <div className="w-px h-5 bg-border" />
-        <div className="flex items-center gap-2">
-          <AlertTriangle className="w-4 h-4 text-accent-danger" />
-          <span className="text-sm text-text-secondary">Critical:</span>
-          <span className="text-sm font-bold text-accent-danger">{critical}</span>
-        </div>
-      </div>
+      <MetricStrip
+        columns={3}
+        loading={isLoading}
+        items={[
+          { label: 'SKUs in view', value: total },
+          { label: 'At elevated risk', value: atRisk, tone: 'text-accent-amber' },
+          { label: 'Critical', value: critical, tone: 'text-accent-danger' },
+        ]}
+      />
 
       {/* ── Filters ── */}
       <div className="flex flex-col sm:flex-row gap-3">

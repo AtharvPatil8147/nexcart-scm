@@ -13,8 +13,8 @@
 
 body {
   font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
-  background-color: #0A0A0F;
-  color: #E8E8F0;
+  background-color: #F5F7FA;
+  color: #1D2939;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -25,14 +25,14 @@ body {
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #0A0A0F;
+  background: #F5F7FA;
 }
 ::-webkit-scrollbar-thumb {
-  background: #1E1E2E;
+  background: #DCE6F1;
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #7C6DDD;
+  background: #8BAAC7;
 }
 
 /* ── Animations ─────────────────────────────────────────── */
@@ -85,7 +85,7 @@ body {
   100% { background-position: 200% 0; }
 }
 .skeleton {
-  background: linear-gradient(90deg, #12121A 25%, #1A1A26 50%, #12121A 75%);
+  background: linear-gradient(90deg, #F2F5F8 25%, #E8EEF5 50%, #F2F5F8 75%);
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite;
   border-radius: 8px;
@@ -135,7 +135,7 @@ input[type="range"] {
   -webkit-appearance: none;
   appearance: none;
   height: 4px;
-  background: #1E1E2E;
+  background: #DCE6F1;
   border-radius: 2px;
   outline: none;
 }
@@ -146,20 +146,20 @@ input[type="range"]::-webkit-slider-thumb {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: #7C6DDD;
+  background: #365B85;
   cursor: pointer;
-  border: 2px solid #0A0A0F;
-  box-shadow: 0 0 0 3px rgba(124, 109, 221, 0.2);
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 0 0 3px rgba(54, 91, 133, 0.16);
 }
 
 input[type="range"]::-moz-range-thumb {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: #7C6DDD;
+  background: #365B85;
   cursor: pointer;
-  border: 2px solid #0A0A0F;
-  box-shadow: 0 0 0 3px rgba(124, 109, 221, 0.2);
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 0 0 3px rgba(54, 91, 133, 0.16);
 }
 
 /* Select dropdown styling */
@@ -170,23 +170,62 @@ select {
 }
 
 select option {
-  background-color: #12121A;
-  color: #E8E8F0;
+  background-color: #FFFFFF;
+  color: #1D2939;
 }
 
 /* ── Recharts Overrides ─────────────────────────────────── */
 .recharts-cartesian-grid-horizontal line,
 .recharts-cartesian-grid-vertical line {
-  stroke: #1E1E2E;
+  stroke: #E4EAF1;
 }
 
 .recharts-legend-item-text {
-  color: #6E6E8A !important;
+  color: #667085 !important;
   font-size: 11px !important;
 }
 
 /* ── Focus Visible ──────────────────────────────────────── */
 :focus-visible {
-  outline: 2px solid #7C6DDD;
+  outline: 2px solid #365B85;
   outline-offset: 2px;
+}
+
+/* Enterprise data surface primitives */
+.surface-card {
+  border: 1px solid #E4EAF1;
+  border-radius: 10px;
+  background: #FFFFFF;
+  box-shadow: 0 1px 2px rgba(23, 43, 77, 0.03);
+}
+
+.surface-section {
+  border-top: 1px solid #E4EAF1;
+  background: #FFFFFF;
+}
+
+.field-control {
+  height: 40px;
+  border: 1px solid #E4EAF1;
+  border-radius: 8px;
+  background: #FFFFFF;
+  color: #1D2939;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.field-control:focus {
+  border-color: #365B85;
+  box-shadow: 0 0 0 3px rgba(54, 91, 133, 0.12);
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

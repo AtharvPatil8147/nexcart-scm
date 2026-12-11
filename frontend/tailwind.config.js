@@ -5,20 +5,24 @@ export default {
     extend: {
       colors: {
         bg: {
-          base:  '#0A0A0F',   // near-black background
-          card:  '#12121A',   // card surface
-          hover: '#1A1A26',   // hover state
+          base:  '#F5F7FA',
+          card:  '#FFFFFF',
+          hover: '#F7F9FC',
         },
-        border: '#1E1E2E',    // subtle border colour
+        border: '#E4EAF1',
         accent: {
-          purple: '#7C6DDD',  // disruption signals
-          teal:   '#1D9E75',  // safe / healthy SKUs
-          amber:  '#EF9F27',  // medium risk
-          danger: '#E24B4A',  // critical risk
+          purple: '#365B85',
+          navy:   '#172B4D',
+          steel:  '#8BAAC7',
+          blue:   '#DCE6F1',
+          teal:   '#147D64',
+          amber:  '#B54708',
+          danger: '#C4320A',
+          info:   '#365B85',
         },
         text: {
-          primary:   '#E8E8F0',  // main text
-          secondary: '#6E6E8A',  // muted / secondary text
+          primary:   '#1D2939',
+          secondary: '#667085',
         },
       },
       fontFamily: {
@@ -36,7 +40,7 @@ export default {
         ],
       },
       borderRadius: {
-        card: '16px',
+        card: '10px',
       },
       width: {
         sidebar: '240px',
