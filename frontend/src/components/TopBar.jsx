@@ -27,6 +27,7 @@ export default function TopBar({ pageTitles = {} }) {
 
   const pageTitle = pageTitles[location.pathname] || Object.entries(pageTitles).find(([path]) => location.pathname.startsWith(`${path}/`))?.[1] || 'NexCart';
   const clockStr = time.toLocaleTimeString('en-US', { hour12: false });
+  const dateStr = time.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
   const { user, logout: authLogout } = useAuth();
   const notificationsQuery = useQuery({
     queryKey: ['topbar-notifications'],
@@ -106,7 +107,9 @@ export default function TopBar({ pageTitles = {} }) {
       </h1>
 
       {/* Centre: Live Clock */}
-      <div className="hidden md:flex items-center">
+      <div className="hidden md:flex items-center gap-2">
+        <span className="text-sm text-text-secondary tabular-nums">{dateStr}</span>
+        <span className="text-sm text-text-secondary">·</span>
         <span className="text-sm font-mono text-text-secondary tabular-nums">
           {clockStr}
         </span>

@@ -36,7 +36,9 @@ const SEVERITY_COLORS = [
 
 function timeAgo(dateStr) {
   if (!dateStr) return '';
-  const diff = Date.now() - new Date(dateStr).getTime();
+  const timestamp = new Date(dateStr).getTime();
+  if (!Number.isFinite(timestamp)) return 'time unavailable';
+  const diff = Date.now() - timestamp;
   const mins = Math.floor(diff / 60000);
   if (mins < 1) return 'just now';
   if (mins < 60) return `${mins}m ago`;
@@ -51,13 +53,13 @@ function SignalCard({ signal, index }) {
   const source = signal.source || payload.source || 'news';
   const Icon = source === 'weather' ? Cloud : source === 'shipping' ? Anchor : Newspaper;
   const title = signal.title || payload.title || payload.headline || `Disruption update from ${source}`;
-  const description = signal.description || payload.description || '';
+  const description = signal.description ?? payload.description ?? '';
   const severity = Math.min(5, Math.max(1, signal.severity || payload.severity || 1));
   const affected_regions = (signal.affected_regions && signal.affected_regions.length > 0)
     ? signal.affected_regions
     : (payload.affected_regions || (payload.region ? [payload.region] : []));
   const affected_sku_ids = signal.affected_sku_ids || payload.affected_sku_ids || [];
-  const timestamp = signal.created_at || signal.processed_at || signal.published_at || payload.published_at;
+  const timestamp = signal.processed_at || signal.created_at || signal.published_at || payload.published_at;
   const verification = signal.verification_status || payload.verification_status;
   const genuineness = signal.genuineness_score ?? payload.genuineness_score;
   const sourceCount = signal.source_count || payload.source_count;
@@ -360,6 +362,7 @@ export default function Signals() {
   const filtered = activeTab === 'all'
     ? deduplicated
     : deduplicated.filter(s => s.source === activeTab);
+  const visibleSignals = filtered.slice(0, 50);
 
   return (
     <div className="space-y-5 animate-fade-in">
@@ -422,7 +425,7 @@ export default function Signals() {
       </div>
 
       {/* ── Signal Feed ── */}
-      <div ref={feedRef} className="space-y-3">
+      <div ref={feedRef} className="max-h-[70vh] space-y-3 overflow-y-auto overscroll-contain pr-2">
         {isLoading ? (
           Array.from({ length: 6 }).map((_, i) => (
             <div key={i} className="bg-bg-card border border-border rounded-card p-4 space-y-3">
@@ -436,7 +439,7 @@ export default function Signals() {
               <div className="skeleton h-3 w-full" />
             </div>
           ))
-        ) : filtered.length === 0 ? (
+        ) : visibleSignals.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 text-text-secondary bg-bg-card border border-border rounded-card">
             <Radio className="w-12 h-12 mb-3 opacity-40" />
             <p className="text-sm font-medium">No signals found</p>
@@ -445,7 +448,7 @@ export default function Signals() {
             </p>
           </div>
         ) : (
-          filtered.map((signal, idx) => (
+          visibleSignals.map((signal, idx) => (
             <SignalCard
               key={signal.signal_id || signal.event_id || idx}
               signal={signal}
